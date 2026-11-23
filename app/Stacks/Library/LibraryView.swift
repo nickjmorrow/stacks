@@ -5,7 +5,14 @@ import StacksKit
 
 struct LibraryView: View {
     @Environment(AppModel.self) private var model
-    @State private var settings = false
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    /// Covers (the wall) or List (the table, for tidying). The phone always shows the list.
+    @AppStorage("libraryLayout") private var layout = Layout.covers
+
+    enum Layout: String { case covers, list }
+
+    private var showsWall: Bool { sizeClass != .compact && layout == .covers }
+
     var body: some View {
         // The table gets the whole window; the open book is pushed over it (not a sheet: the reader is a
         // full-screen cover and crashed when presented from inside a sheet).
@@ -26,14 +33,26 @@ struct LibraryView: View {
             .navigationTitle("Stacks")
             .modifier(DebouncedSearch())
             .toolbar {
-                ToolbarItem(placement: .secondaryAction) {
-                    Button("Settings", systemImage: "gearshape") { settings = true }
+                if sizeClass != .compact {
+                    ToolbarItem(placement: .primaryAction) {
+                        Picker("View", selection: $layout) {
+                            Label("Covers", systemImage: "square.grid.3x3").tag(Layout.covers)
+                            Label("List", systemImage: "list.bullet").tag(Layout.list)
+                        }
+                        .pickerStyle(.segmented)
+                        .labelStyle(.iconOnly)
+                    }
                 }
+                #if !targetEnvironment(macCatalyst)
+                ToolbarItem(placement: .secondaryAction) {
+                    Button("Settings", systemImage: "gearshape") { model.showingSettings = true }
+                }
+                #endif
             }
             .refreshable { await model.sync() }
             .background(Ink.bg)
             .toolbarBackground(Ink.bg, for: .navigationBar)
-            .sheet(isPresented: $settings) { SettingsView().environment(model) }
+            .sheet(isPresented: Bindable(model).showingSettings) { SettingsView().environment(model) }
     }
 
     @ViewBuilder private var content: some View {
@@ -50,12 +69,25 @@ struct LibraryView: View {
         } else {
             VStack(spacing: 0) {
                 header
-                BookTable()
+                if showsWall { CoverWall() } else { BookTable() }
             }
         }
     }
 
     @ViewBuilder private var header: some View {
+        if showsWall {
+            VStack(alignment: .leading, spacing: 10) {
+                SyncLine().padding(.horizontal, 12)
+                FilterBar()
+            }
+            .padding(.top, 4)
+            .padding(.bottom, 6)
+        } else {
+            listHeader
+        }
+    }
+
+    @ViewBuilder private var listHeader: some View {
         VStack(alignment: .leading, spacing: 12) {
             SyncLine()
             if !model.filter.isActive && !model.readingNow.isEmpty {

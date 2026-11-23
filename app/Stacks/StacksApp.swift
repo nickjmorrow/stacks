@@ -22,5 +22,11 @@ struct StacksApp: App {
                     if now == .active { Task { await model.sync() } }
                 }
         }
+        .commands {
+            CommandGroup(replacing: .appSettings) {
+                Button("Settings…") { model.showingSettings = true }
+                    .keyboardShortcut(",", modifiers: .command)
+            }
+        }
     }
 }

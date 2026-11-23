@@ -50,7 +50,8 @@ targets:
         # over plain HTTP; tailnet traffic is encrypted by WireGuard.
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
-        UIAppFonts: []
+        # Literata sets titles in the library; the reader loads its fonts itself.
+        UIAppFonts: [Literata.ttf, Literata-Italic.ttf]
         # stacks://book/<id> opens a book in the reader (the widget's links); see StacksKit/DeepLink.swift.
         CFBundleURLTypes:
           - CFBundleURLName: com.nicholai.stacks

@@ -71,7 +71,12 @@
 		<key>NSAllowsArbitraryLoads</key>
 		<true/>
 	</dict>
+	<key>StacksServerURL</key>
+	<string>$(STACKS_SERVER_URL)</string>
 	<key>UIAppFonts</key>
-	<array/>
+	<array>
+		<string>Literata.ttf</string>
+		<string>Literata-Italic.ttf</string>
+	</array>
 </dict>
 </plist>

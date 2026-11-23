@@ -37,6 +37,8 @@ final class AppModel {
     var selected: String?
     /// A book the reader should open as soon as its page shows (from a stacks://book link).
     var readRequest: String?
+    /// The Settings sheet is open (the toolbar button, or Stacks > Settings on the Mac).
+    var showingSettings = false
     var lastSynced: Date?
     var offline = false
     var syncError: String?
