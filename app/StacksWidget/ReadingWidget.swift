@@ -1,4 +1,4 @@
-// The Reading widget: the reading streak, this week, and the three books being read, each a tap away.
+// The Reading widget: the reading streak, this week, and the book being read, a tap away.
 // It only reads what the app wrote into the app-group container (see StacksKit/WidgetSummary.swift).
 
 import SwiftUI
@@ -53,15 +53,11 @@ struct ReadingProvider: TimelineProvider {
 struct ReadingWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "StacksReading", provider: ReadingProvider()) { entry in
+            // Ink, full bleed; the view draws the shared brass frame itself (see Marigold.swift).
             ReadingWidgetView(entry: entry)
-                .containerBackground(for: .widget) {
-                    // Black, with a thin gold line just inside the edge, like the deck's borders.
-                    ZStack {
-                        Marigold.black
-                        ContainerRelativeShape().inset(by: 6).stroke(Marigold.gold.opacity(0.55), lineWidth: 1)
-                    }
-                }
+                .containerBackground(for: .widget) { Plate.ink }
         }
+        .contentMarginsDisabled()
         .configurationDisplayName("Reading")
         .description("Your streak, this week, and the books to pick up.")
         .supportedFamilies([.systemMedium])
