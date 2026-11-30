@@ -54,7 +54,7 @@ function onlyFile(dir: string, re: RegExp): string {
 }
 
 export function readAppleBooks(dbPath: string): AppleBook[] {
-  const db = new DatabaseSync(pathToFileURL(dbPath).href + '?mode=ro&immutable=1', { readOnly: true })
+  const db = new DatabaseSync(`${pathToFileURL(dbPath).href}?mode=ro&immutable=1`, { readOnly: true })
   try {
     const rows = db
       .prepare(

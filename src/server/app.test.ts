@@ -50,7 +50,7 @@ test('GET /api/library answers the books and the cursor', async () => {
   const body = (await res.json()) as LibraryResponse
   expect(body.books.map((b) => b.pageTitle)).toEqual(['Dune (1965)'])
   expect(body.cursor).toBe(store.currentCursor())
-  writeFileSync(new URL('../../app-fixtures/library.json', import.meta.url), JSON.stringify(body, null, 2) + '\n')
+  writeFileSync(new URL('../../app-fixtures/library.json', import.meta.url), `${JSON.stringify(body, null, 2)}\n`)
 })
 
 test('GET file answers the whole file with its type and ETag', async () => {
@@ -113,7 +113,7 @@ test('POST /api/sync stores records and answers the changes', async () => {
   expect(body.sessions).toHaveLength(1)
   expect(body.annotations).toHaveLength(1)
   expect(g.titles.get('p1')?.status).toBe('doing')
-  writeFileSync(new URL('../../app-fixtures/sync.json', import.meta.url), JSON.stringify({ request: req, response: body }, null, 2) + '\n')
+  writeFileSync(new URL('../../app-fixtures/sync.json', import.meta.url), `${JSON.stringify({ request: req, response: body }, null, 2)}\n`)
 })
 
 test('GET /api/sessions filters by time', async () => {

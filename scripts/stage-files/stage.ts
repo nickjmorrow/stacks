@@ -45,6 +45,6 @@ export function stageFiles(books: AppleBook[], outDir: string, booksFolder = BOO
     writeFileSync(join(outDir, file), bytes)
     manifest.push({ assetId: b.assetId, title: b.title, file, sha256: createHash('sha256').update(bytes).digest('hex'), originalName: basename(b.path) })
   }
-  writeFileSync(join(outDir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n')
+  writeFileSync(join(outDir, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`)
   return { manifest, skipped }
 }

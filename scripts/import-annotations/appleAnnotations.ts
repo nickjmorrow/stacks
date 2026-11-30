@@ -36,7 +36,7 @@ interface Row {
 
 export function readAppleAnnotations(dbPath: string): AppleAnnotation[] {
   // No immutable=1: it would miss changes Apple Books hasn't checkpointed yet.
-  const db = new DatabaseSync(pathToFileURL(dbPath).href + '?mode=ro', { readOnly: true })
+  const db = new DatabaseSync(`${pathToFileURL(dbPath).href}?mode=ro`, { readOnly: true })
   try {
     const rows = db.prepare(`
       SELECT ZANNOTATIONTYPE, ZANNOTATIONSTYLE, ZANNOTATIONCREATIONDATE, ZANNOTATIONMODIFICATIONDATE, ZANNOTATIONASSETID,

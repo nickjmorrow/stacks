@@ -412,7 +412,7 @@ export class Grimoire {
       let addYear = false
       const pageConflict = page ? conflictsWith(page, input.type, input.fields, input.year) : null
       if (page && pageConflict) {
-        throw new TitleConflictError(`${page.title} is already ${pageConflict === 'other-type' ? 'something other than a ' + input.type : 'a title for a different work'}`, pageConflict)
+        throw new TitleConflictError(`${page.title} is already ${pageConflict === 'other-type' ? `something other than a ${input.type}` : 'a title for a different work'}`, pageConflict)
       }
       if (!page && input.year) {
         const bare = await pageNamed(name)

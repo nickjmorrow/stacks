@@ -7,7 +7,7 @@ function book(o: Partial<AppleBook> & { assetId: string; title: string }): Apple
 
 function title(o: Partial<Title> & { pageTitle: string }): Title {
   return {
-    pageId: 'p-' + o.pageTitle,
+    pageId: `p-${o.pageTitle}`,
     name: o.pageTitle.replace(/ \(\d{4}\)$/, ''),
     type: 'book',
     status: 'want',

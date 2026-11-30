@@ -6,7 +6,7 @@ export function toIsbn13(raw: string): string | null {
   if (/^\d{13}$/.test(s)) return (s.startsWith('978') || s.startsWith('979')) && check13(s.slice(0, 12)) === s[12] ? s : null
   if (/^\d{9}[\dX]$/.test(s)) {
     if (check10(s.slice(0, 9)) !== s[9]) return null
-    const body = '978' + s.slice(0, 9)
+    const body = `978${s.slice(0, 9)}`
     return body + check13(body)
   }
   return null
