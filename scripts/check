@@ -1,0 +1,39 @@
+#!/bin/sh
+# Everything a change must pass before it's done: lint (Biome, SwiftLint), Swift format, types, the server tests,
+# the StacksKit tests, then the iPhone/iPad and Mac app builds. CI runs this same script.
+# The Grimoire adapter tests need `grim` (~/.local/bin/grim, or GRIM_BIN).
+# Usage: scripts/check          (about 2 minutes once built)
+#        scripts/check --fast   (lint, format and types only)
+set -eu
+cd "$(dirname "$0")/.."
+
+step() { printf '\n==> %s\n' "$1"; }
+
+step "Lint (Biome; 'pnpm fix' fixes what it safely can)"
+pnpm exec biome check .
+
+step "Swift format (SwiftFormat; run 'swiftformat .' to fix)"
+swiftformat --lint --quiet .
+
+step "Swift lint (SwiftLint)"
+swiftlint lint --quiet
+
+step "Types"
+pnpm exec tsc --noEmit
+
+[ "${1:-}" = "--fast" ] && { printf '\nLint, format and types passed.\n'; exit 0; }
+
+step "Server tests (Vitest)"
+pnpm exec vitest run
+
+step "StacksKit tests"
+swift test --package-path app/StacksKit --only-use-versions-from-resolved-file
+
+step "Apps: iPhone/iPad (simulator) and Mac Catalyst (xcodebuild, unsigned)"
+app/generate-project.sh --quiet
+for destination in "generic/platform=iOS Simulator" "platform=macOS,variant=Mac Catalyst"; do
+  xcodebuild -quiet -project app/Stacks.xcodeproj -scheme Stacks -configuration Debug -destination "$destination" \
+    -derivedDataPath app/build.noindex CODE_SIGNING_ALLOWED=NO build
+done
+
+printf '\nAll checks passed.\n'
