@@ -1,7 +1,7 @@
 // The library: Reading Now, filters, and the table. The open book is pushed over it.
 
-import SwiftUI
 import StacksKit
+import SwiftUI
 
 struct LibraryView: View {
     @Environment(AppModel.self) private var model
@@ -87,7 +87,7 @@ struct LibraryView: View {
         }
     }
 
-    @ViewBuilder private var listHeader: some View {
+    private var listHeader: some View {
         VStack(alignment: .leading, spacing: 12) {
             SyncLine()
             if !model.filter.isActive && !model.readingNow.isEmpty {

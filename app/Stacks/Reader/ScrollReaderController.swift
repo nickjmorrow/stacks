@@ -3,11 +3,11 @@
 // loads every chapter into one web page itself (ScrollReader.js does the page side). Positions,
 // highlights and notes are Readium locators, so page mode and the other devices read them as their own.
 
+import os
+import ReadiumShared
+import StacksKit
 import UIKit
 import WebKit
-import os
-import StacksKit
-import ReadiumShared
 
 @MainActor
 final class ScrollReaderController: UIViewController, BookReader, WKNavigationDelegate {
@@ -49,7 +49,7 @@ final class ScrollReaderController: UIViewController, BookReader, WKNavigationDe
     }
 
     @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("not used") }
+    required init?(coder _: NSCoder) { fatalError("not used") }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -68,7 +68,7 @@ final class ScrollReaderController: UIViewController, BookReader, WKNavigationDe
         webView.load(URLRequest(url: BookFileServer.url("app/shell.html")))
     }
 
-    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+    func webView(_: WKWebView, didFinish _: WKNavigation!) {
         Task { await loadBook() }
     }
 
@@ -304,7 +304,7 @@ final class ScrollReaderController: UIViewController, BookReader, WKNavigationDe
 private final class WeakMessageHandler: NSObject, WKScriptMessageHandler {
     weak var target: ScrollReaderController?
     init(_ target: ScrollReaderController) { self.target = target }
-    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+    func userContentController(_: WKUserContentController, didReceive message: WKScriptMessage) {
         MainActor.assumeIsolated { target?.received(message) }
     }
 }
@@ -323,7 +323,7 @@ final class BookFileServer: NSObject, WKURLSchemeHandler {
         self.publication = publication
     }
 
-    func webView(_ webView: WKWebView, start task: any WKURLSchemeTask) {
+    func webView(_: WKWebView, start task: any WKURLSchemeTask) {
         let prefix = "\(Self.scheme)://reader/"
         guard let full = task.request.url?.absoluteString, full.hasPrefix(prefix) else { return fail(task) }
         var path = String(full.dropFirst(prefix.count))
@@ -357,7 +357,7 @@ final class BookFileServer: NSObject, WKURLSchemeHandler {
         }
     }
 
-    func webView(_ webView: WKWebView, stop task: any WKURLSchemeTask) {
+    func webView(_: WKWebView, stop task: any WKURLSchemeTask) {
         stopped.insert(ObjectIdentifier(task))
     }
 

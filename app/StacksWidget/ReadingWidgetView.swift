@@ -1,7 +1,7 @@
+import StacksKit
 import SwiftUI
 import UIKit
 import WidgetKit
-import StacksKit
 
 /// The medium Reading widget in the engraved-plate theme: the latest book's cover, a divider, the streak with its
 /// ember flame, today's minutes, and the week as seven nodes on a brass line. Geometry follows the 338x158pt mockup;

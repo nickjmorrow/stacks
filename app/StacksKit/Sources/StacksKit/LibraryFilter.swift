@@ -40,7 +40,7 @@ public struct LibraryFilter: Equatable, Sendable {
         Dictionary(books.map { ($0.bookId, haystack($0)) }, uniquingKeysWith: { a, _ in a })
     }
 
-    public func apply(_ books: [LibraryBook], tags: [TagInfo], haystacks: [String: String]? = nil) -> [LibraryBook] {
+    public func apply(_ books: [LibraryBook], tags _: [TagInfo], haystacks: [String: String]? = nil) -> [LibraryBook] {
         let words = Self.fold(search).split(separator: " ").map(String.init)
         let filtered = books.filter { b in
             if !statuses.isEmpty && !statuses.contains(b.status) { return false }

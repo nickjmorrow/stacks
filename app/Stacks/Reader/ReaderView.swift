@@ -1,12 +1,12 @@
 // The reading screen: opens the book where the reader was last (on any device), offers a jump to the furthest
 // point, saves the position on every page turn, times the session, and adds highlights and notes.
 
-import SwiftUI
-import UIKit
-import StacksKit
+import ReadiumNavigator
 import ReadiumShared
 import ReadiumStreamer
-import ReadiumNavigator
+import StacksKit
+import SwiftUI
+import UIKit
 
 struct ReaderScreen: View {
     @Environment(AppModel.self) private var model
@@ -15,7 +15,7 @@ struct ReaderScreen: View {
     @Environment(\.scenePhase) private var phase
     let book: LibraryBook
     /// Open here instead of the last position (a highlight tapped in the book's list).
-    var startAt: StacksKit.JSONValue? = nil
+    var startAt: StacksKit.JSONValue?
 
     @State private var controller: (any BookReader)?
     @State private var publication: Publication?
@@ -312,6 +312,6 @@ struct ReaderScreen: View {
 /// Puts the UIKit reader in SwiftUI.
 struct ReaderHost: UIViewControllerRepresentable {
     let controller: UIViewController
-    func makeUIViewController(context: Context) -> UIViewController { controller }
-    func updateUIViewController(_ vc: UIViewController, context: Context) {}
+    func makeUIViewController(context _: Context) -> UIViewController { controller }
+    func updateUIViewController(_: UIViewController, context _: Context) {}
 }

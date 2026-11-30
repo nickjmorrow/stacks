@@ -1,7 +1,7 @@
 // A book's cover: the server's image, or one drawn from the title in the Night palette.
 
-import SwiftUI
 import StacksKit
+import SwiftUI
 
 struct CoverView: View {
     let book: LibraryBook

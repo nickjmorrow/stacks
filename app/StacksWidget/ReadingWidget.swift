@@ -1,9 +1,9 @@
 // The Reading widget: the reading streak, this week, and the book being read, a tap away.
 // It only reads what the app wrote into the app-group container (see StacksKit/WidgetSummary.swift).
 
+import StacksKit
 import SwiftUI
 import WidgetKit
-import StacksKit
 
 struct ReadingEntry: TimelineEntry {
     let date: Date
@@ -14,7 +14,7 @@ struct ReadingEntry: TimelineEntry {
 }
 
 struct ReadingProvider: TimelineProvider {
-    func placeholder(in context: Context) -> ReadingEntry {
+    func placeholder(in _: Context) -> ReadingEntry {
         ReadingEntry(date: Date(), summary: Self.sample(now: Date()), container: nil)
     }
 
@@ -23,7 +23,7 @@ struct ReadingProvider: TimelineProvider {
         completion(entry.summary == nil ? placeholder(in: context) : entry)
     }
 
-    func getTimeline(in context: Context, completion: @escaping (Timeline<ReadingEntry>) -> Void) {
+    func getTimeline(in _: Context, completion: @escaping (Timeline<ReadingEntry>) -> Void) {
         let now = Date()
         let midnight = ReadingHabit.nextMidnight(after: now, calendar: .current)
         // Two entries from the same files: the streak and the week move on at midnight without the app running.

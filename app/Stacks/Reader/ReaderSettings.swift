@@ -1,9 +1,9 @@
 // Reading settings, kept per device: theme, font, size, spacing, margins, pages or scrolling.
 
-import SwiftUI
-import StacksKit
 import ReadiumNavigator
 import ReadiumShared
+import StacksKit
+import SwiftUI
 
 struct ReaderSettings: Codable, Equatable {
     enum ThemeChoice: String, Codable, CaseIterable { case night, midnight, paper, system }

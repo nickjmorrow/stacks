@@ -1,9 +1,9 @@
 // What the reading screen needs from whatever shows the book: Readium's navigator (pages, PDFs,
 // fixed-layout books) or Stacks' own continuous scroll for reflowable EPUBs.
 
-import UIKit
-import StacksKit
 import ReadiumShared
+import StacksKit
+import UIKit
 
 @MainActor
 protocol BookReader: UIViewController {

@@ -1,7 +1,7 @@
 // Status, one menu per tag group, and sort.
 
-import SwiftUI
 import StacksKit
+import SwiftUI
 
 struct FilterBar: View {
     @Environment(AppModel.self) private var model

@@ -1,5 +1,5 @@
-import SwiftUI
 import StacksKit
+import SwiftUI
 
 struct SettingsView: View {
     @Environment(AppModel.self) private var model

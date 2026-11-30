@@ -1,7 +1,7 @@
 // The library as a dense table: one line per book, so many fit on screen. Sorting is the Sort menu in the filter bar.
 
-import SwiftUI
 import StacksKit
+import SwiftUI
 
 struct BookTable: View {
     @Environment(AppModel.self) private var model

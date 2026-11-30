@@ -180,7 +180,7 @@ public struct Annotation: Codable, Equatable, Identifiable, Sendable {
         self.device = device; self.source = source
     }
 
-    // The server sends `note` and `deletedAt` as explicit nulls; keep them in the JSON.
+    /// The server sends `note` and `deletedAt` as explicit nulls; keep them in the JSON.
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(annotationId, forKey: .annotationId); try c.encode(bookId, forKey: .bookId)

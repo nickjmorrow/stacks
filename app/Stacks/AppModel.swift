@@ -70,7 +70,7 @@ final class AppModel {
         supportDir = dir
         // swiftlint:disable:next force_try
         store = try! LocalStore(path: dir.appendingPathComponent("stacks.sqlite").path)
-        let kind: String = switch UIDevice.current.userInterfaceIdiom {
+        let kind = switch UIDevice.current.userInterfaceIdiom {
         case .pad: "iPad"
         case .mac: "Mac"
         default: "iPhone"

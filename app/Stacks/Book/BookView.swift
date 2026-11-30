@@ -1,8 +1,8 @@
 // One book: its looked-up facts, what the reader thinks of it (every change saves at once), its highlights
 // and notes, and the Read button.
 
-import SwiftUI
 import StacksKit
+import SwiftUI
 
 struct BookView: View {
     @Environment(AppModel.self) private var model
@@ -122,7 +122,7 @@ struct BookView: View {
         }
     }
 
-    @ViewBuilder private func readButtonCore(_ local: URL?) -> some View {
+    private func readButtonCore(_ local: URL?) -> some View {
         Button {
             startAt = nil
             reading = true
@@ -138,7 +138,7 @@ struct BookView: View {
         .disabled(local == nil)
     }
 
-    @ViewBuilder private var tagsSection: some View {
+    private var tagsSection: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text("Tags").font(.headline).foregroundStyle(Ink.text)

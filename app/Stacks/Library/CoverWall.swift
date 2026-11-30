@@ -1,8 +1,8 @@
 // The library as a wall of covers, banded by status: current reads first and larger, then dense bands with no
 // captions. Hovering a cover lifts it, shows its title and author, and dims the rest of its band.
 
-import SwiftUI
 import StacksKit
+import SwiftUI
 
 struct CoverWall: View {
     @Environment(AppModel.self) private var model

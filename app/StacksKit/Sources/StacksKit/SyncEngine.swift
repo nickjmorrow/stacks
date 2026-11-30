@@ -84,8 +84,7 @@ public actor SyncEngine {
     /// sessions arrive in each sync response (by cursor). Not worth failing a sync over: it is tried again next time.
     private func pullSessions() async {
         let done = (try? store.setting(Self.backfilledKey)) ?? nil
-        guard done == nil else { return }
-        guard let sessions = try? await api.sessions(from: ms(clock()) - Self.sessionHistory) else { return }
+        guard done == nil, let sessions = try? await api.sessions(from: ms(clock()) - Self.sessionHistory) else { return }
         for s in sessions { _ = try? store.putSession(s, dirty: false) }
         try? store.setSetting(Self.backfilledKey, "1")
     }

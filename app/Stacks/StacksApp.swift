@@ -1,5 +1,5 @@
-import SwiftUI
 import StacksKit
+import SwiftUI
 
 @main
 struct StacksApp: App {

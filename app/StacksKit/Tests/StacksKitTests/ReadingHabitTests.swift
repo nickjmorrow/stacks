@@ -19,7 +19,7 @@ func habitSession(_ id: String, device: String = "iPhone-1", ended: Date, second
 }
 
 @Suite struct ReadingHabitTests {
-    // Friday 30 October 2026; Saturday 31st is the day before daylight saving ends (Sunday 1 November).
+    /// Friday 30 October 2026; Saturday 31st is the day before daylight saving ends (Sunday 1 November).
     let friday = local(2026, 10, 30)
 
     @Test func noSessionsGivesAnEmptyWeekAndZeroStreak() {

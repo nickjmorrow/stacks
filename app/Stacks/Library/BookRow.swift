@@ -1,5 +1,5 @@
-import SwiftUI
 import StacksKit
+import SwiftUI
 
 func byline(_ b: LibraryBook) -> String {
     [b.author, b.year.map(String.init)].compactMap { $0 }.joined(separator: " · ")

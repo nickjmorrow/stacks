@@ -1,10 +1,10 @@
 // Hosts a Readium navigator (EPUB or PDF) and turns its events into Stacks' records: positions,
 // highlights and notes. The SwiftUI screen around it handles the chrome.
 
-import UIKit
-import StacksKit
-import ReadiumShared
 import ReadiumNavigator
+import ReadiumShared
+import StacksKit
+import UIKit
 
 @MainActor
 final class ReaderController: UIViewController, BookReader, EPUBNavigatorDelegate, PDFNavigatorDelegate {
@@ -39,7 +39,7 @@ final class ReaderController: UIViewController, BookReader, EPUBNavigatorDelegat
     }
 
     @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("not used") }
+    required init?(coder _: NSCoder) { fatalError("not used") }
 
     var isEPUB: Bool { navigator is EPUBNavigatorViewController }
 
@@ -88,13 +88,13 @@ final class ReaderController: UIViewController, BookReader, EPUBNavigatorDelegat
 
     // MARK: - selection actions (reached through the responder chain)
 
-    @objc func highlightSelection(_ sender: Any?) {
+    @objc func highlightSelection(_: Any?) {
         guard let nav = navigator as? SelectableNavigator, let sel = nav.currentSelection else { return }
         onAnnotate?(sel.locator, sel.locator.text.highlight ?? "", .highlight, nil)
         nav.clearSelection()
     }
 
-    @objc func noteSelection(_ sender: Any?) {
+    @objc func noteSelection(_: Any?) {
         guard let nav = navigator as? SelectableNavigator, let sel = nav.currentSelection else { return }
         let alert = UIAlertController(title: "Note", message: sel.locator.text.highlight, preferredStyle: .alert)
         alert.addTextField { $0.placeholder = "Your note" }
@@ -109,11 +109,11 @@ final class ReaderController: UIViewController, BookReader, EPUBNavigatorDelegat
 
     // MARK: - navigator delegate
 
-    func navigator(_ navigator: Navigator, locationDidChange locator: ReadiumShared.Locator) {
+    func navigator(_: Navigator, locationDidChange locator: ReadiumShared.Locator) {
         onLocation?(locator)
     }
 
-    func navigator(_ navigator: Navigator, presentError error: NavigatorError) {
+    func navigator(_: Navigator, presentError error: NavigatorError) {
         let alert = UIAlertController(title: "Couldn't show this", message: String(describing: error), preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "OK", style: .default))
         present(alert, animated: true)

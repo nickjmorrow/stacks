@@ -36,7 +36,7 @@ final class FakeAPI: StacksAPI, @unchecked Sendable {
             return res
         }
     }
-    func upload(file: URL, name: String) async throws -> String {
+    func upload(file _: URL, name: String) async throws -> String {
         try lock.withLock {
             if offline { throw APIError.offline }
             if let uploadError { throw uploadError }
@@ -70,13 +70,13 @@ final class FakeAPI: StacksAPI, @unchecked Sendable {
         #expect(try store.dirtySessions(limit: 10).isEmpty) // never sent back
     }
 
-    @Test func asksForTheLastYearOfSessions() async throws {
+    @Test func asksForTheLastYearOfSessions() async {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         _ = await SyncEngine(api: api, store: store, device: "iPhone-1a2b", clock: { now }).syncNow()
         #expect(api.sessionsFrom == [ms(now) - 365 * 86_400_000])
     }
 
-    @Test func aFailedSessionPullDoesNotFailTheSync() async throws {
+    @Test func aFailedSessionPullDoesNotFailTheSync() async {
         api.sessionsError = .server(status: 500, message: "boom")
         let outcome = await engine.syncNow()
         guard case .synced = outcome else { Issue.record("\(outcome)"); return }
@@ -90,7 +90,7 @@ final class FakeAPI: StacksAPI, @unchecked Sendable {
         #expect(try store.dirtySessions(limit: 10).isEmpty)
     }
 
-    @Test func thePastYearIsPulledOnlyOnce() async throws {
+    @Test func thePastYearIsPulledOnlyOnce() async {
         _ = await engine.syncNow()
         _ = await engine.syncNow()
         #expect(api.sessionsFrom.count == 1)
@@ -169,7 +169,7 @@ final class FakeAPI: StacksAPI, @unchecked Sendable {
 
     @Test func incomingAnnotationsFollowTheNewerRule() async throws {
         try store.putAnnotation(ann(note: "mine, newer", at: 300), dirty: false)
-        api.answer = { req in SyncResponse(cursor: 9, annotations: [ann(note: "theirs, older", at: 200), ann("a2", note: "new one", at: 50)]) }
+        api.answer = { _ in SyncResponse(cursor: 9, annotations: [ann(note: "theirs, older", at: 200), ann("a2", note: "new one", at: 50)]) }
         _ = await engine.syncNow()
         let notes = try store.annotations(bookId: "b1").map(\.note)
         #expect(notes.contains("mine, newer"))

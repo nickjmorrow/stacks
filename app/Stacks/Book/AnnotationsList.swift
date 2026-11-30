@@ -1,8 +1,8 @@
 // Highlights and margin notes on the book page. Ones whose chapter couldn't be found (some imported
 // from Apple Books) are marked "not placed".
 
-import SwiftUI
 import StacksKit
+import SwiftUI
 
 struct AnnotationsList: View {
     @Environment(AppModel.self) private var model

@@ -2,9 +2,9 @@
 // written into the app-group container. The widget never talks to the server.
 
 import Foundation
+import StacksKit
 import UIKit
 import WidgetKit
-import StacksKit
 
 @MainActor
 enum WidgetBridge {
