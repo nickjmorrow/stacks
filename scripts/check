@@ -1,5 +1,5 @@
 #!/bin/sh
-# Everything a change must pass before it's done: lint (Biome, SwiftLint), Swift format, types, the server tests,
+# Everything a change must pass before it's done: lint and format (Biome), Swift format, SwiftLint, types, the server tests,
 # the StacksKit tests, then the iPhone/iPad and Mac app builds. CI runs this same script.
 # The Grimoire adapter tests need `grim` (~/.local/bin/grim, or GRIM_BIN).
 # Usage: scripts/check          (about 2 minutes once built)
@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.."
 
 step() { printf '\n==> %s\n' "$1"; }
 
-step "Lint (Biome; 'pnpm fix' fixes what it safely can)"
+step "Lint and format (Biome; 'pnpm fix' formats and fixes what it safely can)"
 pnpm exec biome check .
 
 step "Swift format (SwiftFormat; run 'swiftformat .' to fix)"
