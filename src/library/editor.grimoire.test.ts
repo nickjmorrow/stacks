@@ -8,7 +8,9 @@ import { bookRow } from '../store/testRows.ts'
 import { BookEditor } from './editor.ts'
 
 let cleanup: () => void
-beforeAll(async () => { ({ cleanup } = await makeTestGraph()) })
+beforeAll(async () => {
+  ;({ cleanup } = await makeTestGraph())
+})
 afterAll(() => cleanup())
 
 test('setFields status done and finished reach the page as author me', async () => {

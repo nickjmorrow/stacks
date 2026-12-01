@@ -38,8 +38,10 @@ async function main(args: string[]): Promise<number> {
     const a = apple.get(m.assetId)
     if (!bookId || !a || !m.file.endsWith('.epub')) continue
     books[m.assetId] = {
-      bookId, spine: readSpine(new Uint8Array(readFileSync(join(resolve(staging), m.file)))),
-      progress: a.progress, inProgress: a.progress > 0 && !a.finished,
+      bookId,
+      spine: readSpine(new Uint8Array(readFileSync(join(resolve(staging), m.file)))),
+      progress: a.progress,
+      inProgress: a.progress > 0 && !a.finished,
     }
   }
   const { annotations, positions, unplaced } = toSyncRecords(readAppleAnnotations(defaultAnnotationDb()), books)
@@ -50,8 +52,11 @@ async function main(args: string[]): Promise<number> {
 
   for (let i = 0; i < Math.max(annotations.length, positions.length); i += BATCH) {
     const req: SyncRequest = {
-      device: 'apple-books', since: 0, sessions: [],
-      annotations: annotations.slice(i, i + BATCH), positions: positions.slice(i, i + BATCH),
+      device: 'apple-books',
+      since: 0,
+      sessions: [],
+      annotations: annotations.slice(i, i + BATCH),
+      positions: positions.slice(i, i + BATCH),
     }
     const res = await fetch(`${server}/api/sync`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(req) })
     if (!res.ok) throw new Error(`the server answered ${res.status}: ${await res.text()}`)
@@ -60,7 +65,12 @@ async function main(args: string[]): Promise<number> {
   return 0
 }
 
-main(process.argv.slice(2)).then((code) => { process.exitCode = code }, (e) => {
-  console.error(e instanceof Error ? e.message : e)
-  process.exitCode = 1
-})
+main(process.argv.slice(2)).then(
+  (code) => {
+    process.exitCode = code
+  },
+  (e) => {
+    console.error(e instanceof Error ? e.message : e)
+    process.exitCode = 1
+  },
+)

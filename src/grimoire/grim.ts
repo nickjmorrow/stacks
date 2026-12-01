@@ -36,11 +36,7 @@ export function grim(args: string[], opts: { author?: 'me' | 'claude' } = {}): P
   const bin = process.env.GRIM_BIN || join(homedir(), '.local/bin/grim')
   const [subcommand, ...rest] = args
   if (!subcommand) return Promise.reject(new GrimError('grim: no subcommand'))
-  const argv = [
-    subcommand, '--graph', graph, '--json',
-    ...(opts.author ? ['--author', opts.author] : []),
-    ...toArgv(rest),
-  ]
+  const argv = [subcommand, '--graph', graph, '--json', ...(opts.author ? ['--author', opts.author] : []), ...toArgv(rest)]
   return new Promise((resolve, reject) => {
     execFile(bin, argv, { timeout: 30_000, maxBuffer: 256 * 1024 * 1024 }, (err, stdout, stderr) => {
       if (err) {

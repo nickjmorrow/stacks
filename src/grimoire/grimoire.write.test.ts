@@ -20,12 +20,15 @@ async function pageId(title: string): Promise<string> {
 /** Top-level and child block texts of a page, depth first. */
 async function blocks(title: string): Promise<string[]> {
   const id = await pageId(title)
-  const rows = (await grim(['query', `
+  const rows = (await grim([
+    'query',
+    `
     with recursive tree(id, text, path) as (
       select id, text, order_key from blocks where page_id = '${id}' and parent_id is null
       union all
       select b.id, b.text, tree.path || char(1) || b.order_key from blocks b join tree on b.parent_id = tree.id)
-    select text from tree order by path`])) as { text: string }[]
+    select text from tree order by path`,
+  ])) as { text: string }[]
   return rows.map((r) => r.text)
 }
 
@@ -57,13 +60,11 @@ describe('setFields', () => {
   test('changes only the one line on a hand-edited block, and removes a field with null', async () => {
     const id = await pageId('Hand Edited (1999)')
     await g.setFields(id, { rating: '4' })
-    expect((await blocks('Hand Edited (1999)'))[0]).toBe(
-      'tags:: [[media]], #Anime\nStatus:: to-play\nwhy:: Kai loved it\ntype:: book\nrating:: 4')
+    expect((await blocks('Hand Edited (1999)'))[0]).toBe('tags:: [[media]], #Anime\nStatus:: to-play\nwhy:: Kai loved it\ntype:: book\nrating:: 4')
     const updated = await g.setFields(id, { status: 'done', rating: null })
     expect(updated).toMatchObject({ status: 'done', tags: ['Anime'] })
     expect(updated.rating).toBeUndefined()
-    expect((await blocks('Hand Edited (1999)'))[0]).toBe(
-      'tags:: [[media]], #Anime\nstatus:: done\nwhy:: Kai loved it\ntype:: book')
+    expect((await blocks('Hand Edited (1999)'))[0]).toBe('tags:: [[media]], #Anime\nstatus:: done\nwhy:: Kai loved it\ntype:: book')
   })
 
   test('refuses a page that is not a title', async () => {
@@ -165,8 +166,9 @@ describe('createTitle', () => {
   test('the exact Name (Year) page as a title for a different imdb is refused, with nothing written', async () => {
     const before = await blocks('Harbor Lights (2024)')
     const meOps = (await ops('me')).length
-    await expect(g.createTitle({ name: 'Harbor Lights', year: 2024, type: 'book', fields: { 'apple-books': 'tt9999999' }, tags: ['Meta'] }))
-      .rejects.toBeInstanceOf(TitleConflictError)
+    await expect(
+      g.createTitle({ name: 'Harbor Lights', year: 2024, type: 'book', fields: { 'apple-books': 'tt9999999' }, tags: ['Meta'] }),
+    ).rejects.toBeInstanceOf(TitleConflictError)
     expect(await blocks('Harbor Lights (2024)')).toEqual(before)
     expect((await ops('me')).length).toBe(meOps)
   })
@@ -193,7 +195,9 @@ describe('createTitle', () => {
 test('createTitle finishes a half-done earlier attempt: one props block, first, prose untouched', async () => {
   // State after an insert and one move succeeded and the next move failed: p2, p3, props, p1.
   await grim(['create-page', 'Half Moved'], { author: 'claude' })
-  const { blockIds } = (await grim(['append', 'Half Moved', '- p1\n  - p1 child\n- p2\n- p3\n- tags:: [[media]]\n  type:: book'], { author: 'claude' })) as { blockIds: string[] }
+  const { blockIds } = (await grim(['append', 'Half Moved', '- p1\n  - p1 child\n- p2\n- p3\n- tags:: [[media]]\n  type:: book'], { author: 'claude' })) as {
+    blockIds: string[]
+  }
   await grim(['move', blockIds[0]!, '--page', 'Half Moved'], { author: 'claude' })
   claudeOpsAfterSetup = (await ops('claude')).length
   const created = await g.createTitle({ name: 'Half Moved', type: 'book', fields: { rec: 'Kai' }, tags: ['Meta'] })
@@ -317,8 +321,7 @@ describe('pages that belong to another app', () => {
   test('a book never takes over a page that is already a title of another type (a Hoard movie)', async () => {
     await grim(['create-page', 'Hollow Hill'], { author: 'claude' })
     await grim(['append', 'Hollow Hill', '- tags:: [[media]]\n  type:: movie\n  status:: done'], { author: 'claude' })
-    await expect(g.createTitle({ name: 'Hollow Hill', type: 'book', fields: { author: 'A. Writer' }, tags: [] }))
-      .rejects.toBeInstanceOf(TitleConflictError)
+    await expect(g.createTitle({ name: 'Hollow Hill', type: 'book', fields: { author: 'A. Writer' }, tags: [] })).rejects.toBeInstanceOf(TitleConflictError)
     expect((await blocks('Hollow Hill'))[0]).toBe('tags:: [[media]]\ntype:: movie\nstatus:: done')
   })
 })

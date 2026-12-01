@@ -22,11 +22,16 @@ export async function confirm(question: string): Promise<boolean> {
   }
 }
 
-export interface ExistingPage { title: string; isTitle: boolean }
+export interface ExistingPage {
+  title: string
+  isTitle: boolean
+}
 
 /** Every page in the graph by lowercase title, marking which are already title pages (tagged media with a type). */
 export async function existingPages(): Promise<Map<string, ExistingPage>> {
-  const rows = (await grim(['query', `
+  const rows = (await grim([
+    'query',
+    `
     select p.title_lower, p.title,
       exists (select 1 from block_props bp join properties pr on pr.id = bp.property_id
               join pages t on t.id = bp.value
@@ -35,21 +40,22 @@ export async function existingPages(): Promise<Map<string, ExistingPage>> {
       and exists (select 1 from block_props bp join properties pr on pr.id = bp.property_id
               where bp.owner_id in (p.id, (select b.id from blocks b where b.page_id = p.id and b.parent_id is null order by b.order_key limit 1))
                 and pr.key = 'type') as is_title
-    from pages p where p.kind = 'page'`])) as { title_lower: string; title: string; is_title: string | number }[]
+    from pages p where p.kind = 'page'`,
+  ])) as { title_lower: string; title: string; is_title: string | number }[]
   return new Map(rows.map((r) => [r.title_lower, { title: r.title, isTitle: String(r.is_title) === '1' }]))
 }
 
-export interface Collision { name: string; page: string; kind: 'title' | 'tag' }
+export interface Collision {
+  name: string
+  page: string
+  kind: 'title' | 'tag'
+}
 
 /**
  * Planned writes that would land on an existing page that isn't a title: a new title whose page name
  * (or bare name, for "Name (Year)") matches one, or a seeded tag whose page already exists with other content.
  */
-export function findCollisions(
-  titles: { pageTitle: string; existingPageId?: string }[],
-  tags: string[],
-  pages: Map<string, ExistingPage>,
-): Collision[] {
+export function findCollisions(titles: { pageTitle: string; existingPageId?: string }[], tags: string[], pages: Map<string, ExistingPage>): Collision[] {
   const out: Collision[] = []
   for (const t of titles) {
     if (t.existingPageId) continue

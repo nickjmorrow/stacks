@@ -69,7 +69,17 @@ export class Catalog implements GrimoirePort {
     const existing = this.store.catalogTitles().find((t) => t.pageTitle.toLowerCase() === lower)
     if (existing) return existing
     const now = this.now()
-    const base: Title = { pageId: `stk-${randomUUID()}`, pageTitle, name, type: 'book', status: 'want', tags: [...new Set(input.tags)], notesText: '', createdAt: now, updatedAt: now }
+    const base: Title = {
+      pageId: `stk-${randomUUID()}`,
+      pageTitle,
+      name,
+      type: 'book',
+      status: 'want',
+      tags: [...new Set(input.tags)],
+      notesText: '',
+      createdAt: now,
+      updatedAt: now,
+    }
     if (input.year) base.year = input.year
     this.store.catalogPut(base)
     return this.setFields(base.pageId, input.fields)

@@ -29,11 +29,23 @@ export interface BookRow {
 }
 
 const BOOK_COLUMNS: [keyof BookRow, string][] = [
-  ['bookId', 'book_id'], ['pageId', 'page_id'], ['format', 'format'], ['fileSha256', 'file_sha256'],
-  ['fileSize', 'file_size'], ['originalName', 'original_name'], ['isbn', 'isbn'], ['publisher', 'publisher'],
-  ['language', 'language'], ['pageCount', 'page_count'], ['olWork', 'ol_work'], ['olEdition', 'ol_edition'],
-  ['cover', 'cover'], ['appleBooksId', 'apple_books_id'], ['addedAt', 'added_at'],
-  ['lookupState', 'lookup_state'], ['lookupTriedAt', 'lookup_tried_at'],
+  ['bookId', 'book_id'],
+  ['pageId', 'page_id'],
+  ['format', 'format'],
+  ['fileSha256', 'file_sha256'],
+  ['fileSize', 'file_size'],
+  ['originalName', 'original_name'],
+  ['isbn', 'isbn'],
+  ['publisher', 'publisher'],
+  ['language', 'language'],
+  ['pageCount', 'page_count'],
+  ['olWork', 'ol_work'],
+  ['olEdition', 'ol_edition'],
+  ['cover', 'cover'],
+  ['appleBooksId', 'apple_books_id'],
+  ['addedAt', 'added_at'],
+  ['lookupState', 'lookup_state'],
+  ['lookupTriedAt', 'lookup_tried_at'],
 ]
 const BOOK_COLUMN = new Map(BOOK_COLUMNS)
 
@@ -47,8 +59,15 @@ function toBook(r: Row): BookRow {
 
 function toTitle(r: Row, tags: string[]): Title {
   const t: Title = {
-    pageId: r.page_id as string, pageTitle: r.page_title as string, name: r.name as string, type: 'book',
-    status: r.status as Status, tags, notesText: '', updatedAt: r.updated_at as number, createdAt: r.created_at as number,
+    pageId: r.page_id as string,
+    pageTitle: r.page_title as string,
+    name: r.name as string,
+    type: 'book',
+    status: r.status as Status,
+    tags,
+    notesText: '',
+    updatedAt: r.updated_at as number,
+    createdAt: r.created_at as number,
   }
   if (r.rating !== null) t.rating = r.rating as number
   if (r.rec !== null) t.rec = r.rec as string
@@ -63,30 +82,52 @@ function toTitle(r: Row, tags: string[]): Title {
 }
 
 export type OutboxOp = 'setFields' | 'setTags'
-export interface OutboxItem { id: number; bookId: string; op: OutboxOp; payload: unknown; attempts: number }
+export interface OutboxItem {
+  id: number
+  bookId: string
+  op: OutboxOp
+  payload: unknown
+  attempts: number
+}
 
 function toPosition(r: Row): Position {
   return {
-    bookId: r.book_id as string, device: r.device as string, locator: JSON.parse(r.locator as string),
-    progression: r.progression as number, updatedAt: r.updated_at as number,
+    bookId: r.book_id as string,
+    device: r.device as string,
+    locator: JSON.parse(r.locator as string),
+    progression: r.progression as number,
+    updatedAt: r.updated_at as number,
   }
 }
 
 function toSession(r: Row): Session {
   return {
-    sessionId: r.session_id as string, bookId: r.book_id as string, device: r.device as string,
-    startedAt: r.started_at as number, endedAt: r.ended_at as number, activeSeconds: r.active_seconds as number,
-    startProgression: r.start_progression as number, endProgression: r.end_progression as number,
+    sessionId: r.session_id as string,
+    bookId: r.book_id as string,
+    device: r.device as string,
+    startedAt: r.started_at as number,
+    endedAt: r.ended_at as number,
+    activeSeconds: r.active_seconds as number,
+    startProgression: r.start_progression as number,
+    endProgression: r.end_progression as number,
     pagesTurned: r.pages_turned as number,
   }
 }
 
 function toAnnotation(r: Row): Annotation {
   return {
-    annotationId: r.annotation_id as string, bookId: r.book_id as string, kind: r.kind as Annotation['kind'],
-    color: r.color as Annotation['color'], locator: JSON.parse(r.locator as string), text: r.text as string,
-    note: (r.note as string | null) ?? null, createdAt: r.created_at as number, updatedAt: r.updated_at as number,
-    deletedAt: (r.deleted_at as number | null) ?? null, device: r.device as string, source: r.source as Annotation['source'],
+    annotationId: r.annotation_id as string,
+    bookId: r.book_id as string,
+    kind: r.kind as Annotation['kind'],
+    color: r.color as Annotation['color'],
+    locator: JSON.parse(r.locator as string),
+    text: r.text as string,
+    note: (r.note as string | null) ?? null,
+    createdAt: r.created_at as number,
+    updatedAt: r.updated_at as number,
+    deletedAt: (r.deleted_at as number | null) ?? null,
+    device: r.device as string,
+    source: r.source as Annotation['source'],
   }
 }
 
@@ -181,7 +222,8 @@ export class Store {
   putPosition(p: Position): boolean {
     return this.tx(() => {
       const have = this.db.prepare('SELECT updated_at FROM positions WHERE book_id = ? AND device = ?').get(p.bookId, p.device) as
-        | { updated_at: number } | undefined
+        | { updated_at: number }
+        | undefined
       if (have && have.updated_at >= p.updatedAt) return false
       this.db
         .prepare(`INSERT OR REPLACE INTO positions (book_id, device, locator, progression, updated_at, seq) VALUES (?, ?, ?, ?, ?, ?)`)
@@ -198,8 +240,7 @@ export class Store {
       this.db
         .prepare(`INSERT OR REPLACE INTO sessions (session_id, book_id, device, started_at, ended_at, active_seconds,
           start_progression, end_progression, pages_turned, seq) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-        .run(s.sessionId, s.bookId, s.device, s.startedAt, s.endedAt, s.activeSeconds, s.startProgression, s.endProgression,
-          s.pagesTurned, this.nextSeq())
+        .run(s.sessionId, s.bookId, s.device, s.startedAt, s.endedAt, s.activeSeconds, s.startProgression, s.endProgression, s.pagesTurned, this.nextSeq())
       return true
     })
   }
@@ -207,14 +248,26 @@ export class Store {
   /** Applied when new or strictly newer, so an equal or older edit from a slow device never wins. */
   putAnnotation(a: Annotation): boolean {
     return this.tx(() => {
-      const have = this.db.prepare('SELECT updated_at FROM annotations WHERE annotation_id = ?').get(a.annotationId) as
-        | { updated_at: number } | undefined
+      const have = this.db.prepare('SELECT updated_at FROM annotations WHERE annotation_id = ?').get(a.annotationId) as { updated_at: number } | undefined
       if (have && have.updated_at >= a.updatedAt) return false
       this.db
         .prepare(`INSERT OR REPLACE INTO annotations (annotation_id, book_id, kind, color, locator, text, note, created_at,
           updated_at, deleted_at, device, source, seq) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-        .run(a.annotationId, a.bookId, a.kind, a.color, JSON.stringify(a.locator), a.text, a.note, a.createdAt, a.updatedAt,
-          a.deletedAt, a.device, a.source, this.nextSeq())
+        .run(
+          a.annotationId,
+          a.bookId,
+          a.kind,
+          a.color,
+          JSON.stringify(a.locator),
+          a.text,
+          a.note,
+          a.createdAt,
+          a.updatedAt,
+          a.deletedAt,
+          a.device,
+          a.source,
+          this.nextSeq(),
+        )
       return true
     })
   }
@@ -244,8 +297,7 @@ export class Store {
   }
 
   sessionsBetween(from: number, to: number): Session[] {
-    return (this.db.prepare('SELECT * FROM sessions WHERE started_at >= ? AND started_at < ? ORDER BY started_at').all(from, to) as Row[])
-      .map(toSession)
+    return (this.db.prepare('SELECT * FROM sessions WHERE started_at >= ? AND started_at < ? ORDER BY started_at').all(from, to) as Row[]).map(toSession)
   }
 
   lastReadAt(bookId: string): number | null {
@@ -275,9 +327,23 @@ export class Store {
       this.db
         .prepare(`INSERT OR REPLACE INTO titles (page_id, page_title, name, status, rating, rec, finished, progress, year, genre,
           summary, author, apple_books, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-        .run(t.pageId, t.pageTitle, t.name, t.status, t.rating ?? null, t.rec ?? null, t.finished ?? null, t.progress ?? null,
-          t.year ?? null, t.genre ? JSON.stringify(t.genre) : null, t.summary ?? null, t.author ?? null, t.appleBooks ?? null,
-          t.createdAt, t.updatedAt)
+        .run(
+          t.pageId,
+          t.pageTitle,
+          t.name,
+          t.status,
+          t.rating ?? null,
+          t.rec ?? null,
+          t.finished ?? null,
+          t.progress ?? null,
+          t.year ?? null,
+          t.genre ? JSON.stringify(t.genre) : null,
+          t.summary ?? null,
+          t.author ?? null,
+          t.appleBooks ?? null,
+          t.createdAt,
+          t.updatedAt,
+        )
       this.db.prepare('DELETE FROM title_tags WHERE page_id = ?').run(t.pageId)
       for (const tag of t.tags) this.db.prepare('INSERT OR IGNORE INTO title_tags (page_id, tag) VALUES (?, ?)').run(t.pageId, tag)
     })
@@ -303,8 +369,7 @@ export class Store {
   // ---- Grimoire outbox ----
 
   enqueueGrimoire(bookId: string, op: OutboxOp, payload: unknown, now: number): void {
-    this.db.prepare('INSERT INTO grimoire_outbox (book_id, op, payload, created_at) VALUES (?, ?, ?, ?)')
-      .run(bookId, op, JSON.stringify(payload), now)
+    this.db.prepare('INSERT INTO grimoire_outbox (book_id, op, payload, created_at) VALUES (?, ?, ?, ?)').run(bookId, op, JSON.stringify(payload), now)
   }
 
   pendingGrimoire(): OutboxItem[] {
@@ -332,8 +397,7 @@ export class Store {
   // ---- progress written to Grimoire ----
 
   progressWrite(bookId: string): { day: string; percent: number } | null {
-    const r = this.db.prepare('SELECT day, percent FROM progress_writes WHERE book_id = ?').get(bookId) as
-      | { day: string; percent: number } | undefined
+    const r = this.db.prepare('SELECT day, percent FROM progress_writes WHERE book_id = ?').get(bookId) as { day: string; percent: number } | undefined
     return r ? { day: r.day, percent: r.percent } : null
   }
 

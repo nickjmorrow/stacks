@@ -37,9 +37,7 @@ export interface Title {
 }
 
 /** Property keys Stacks reads and writes on a book page (tags are handled separately). */
-export type FieldKey =
-  | 'type' | 'status' | 'rating' | 'rec' | 'finished' | 'progress'
-  | 'year' | 'genre' | 'summary' | 'author' | 'apple-books'
+export type FieldKey = 'type' | 'status' | 'rating' | 'rec' | 'finished' | 'progress' | 'year' | 'genre' | 'summary' | 'author' | 'apple-books'
 
 /** The tag that marks a page as a title (shared with Hoard). */
 export const MEDIA_TAG = 'media'

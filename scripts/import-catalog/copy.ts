@@ -5,7 +5,11 @@ import type { TagInfo } from '../../src/grimoire/grimoire.ts'
 import type { Title } from '../../src/shared/title.ts'
 import type { Store } from '../../src/store/store.ts'
 
-export interface CopyResult { copied: number; missingPage: string[]; groups: number }
+export interface CopyResult {
+  copied: number
+  missingPage: string[]
+  groups: number
+}
 
 /** Only titles that a Stacks book points at are copied. Safe to re-run: a book's row is replaced by Grimoire's copy. */
 export function copyCatalog(store: Store, titles: Title[], tags: TagInfo[], opts: { apply: boolean }): CopyResult {

@@ -1,19 +1,46 @@
 import type { Annotation, Position, Session } from '../shared/api.ts'
 import { Store } from './store.ts'
 
-const pos = (over: Partial<Position> = {}): Position =>
-  ({ bookId: 'b1', device: 'iphone', locator: { href: 'c1.xhtml', locations: { progression: 0.5 } }, progression: 0.2, updatedAt: 100, ...over })
+const pos = (over: Partial<Position> = {}): Position => ({
+  bookId: 'b1',
+  device: 'iphone',
+  locator: { href: 'c1.xhtml', locations: { progression: 0.5 } },
+  progression: 0.2,
+  updatedAt: 100,
+  ...over,
+})
 const ses = (over: Partial<Session> = {}): Session => ({
-  sessionId: 's1', bookId: 'b1', device: 'iphone', startedAt: 100, endedAt: 200,
-  activeSeconds: 90, startProgression: 0.1, endProgression: 0.2, pagesTurned: 5, ...over,
+  sessionId: 's1',
+  bookId: 'b1',
+  device: 'iphone',
+  startedAt: 100,
+  endedAt: 200,
+  activeSeconds: 90,
+  startProgression: 0.1,
+  endProgression: 0.2,
+  pagesTurned: 5,
+  ...over,
 })
 const ann = (over: Partial<Annotation> = {}): Annotation => ({
-  annotationId: 'a1', bookId: 'b1', kind: 'highlight', color: 'yellow', locator: { href: 'c1.xhtml', text: { highlight: 'x' } },
-  text: 'x', note: null, createdAt: 100, updatedAt: 100, deletedAt: null, device: 'iphone', source: 'stacks', ...over,
+  annotationId: 'a1',
+  bookId: 'b1',
+  kind: 'highlight',
+  color: 'yellow',
+  locator: { href: 'c1.xhtml', text: { highlight: 'x' } },
+  text: 'x',
+  note: null,
+  createdAt: 100,
+  updatedAt: 100,
+  deletedAt: null,
+  device: 'iphone',
+  source: 'stacks',
+  ...over,
 })
 
 let store: Store
-beforeEach(() => { store = new Store(':memory:') })
+beforeEach(() => {
+  store = new Store(':memory:')
+})
 afterEach(() => store.close())
 
 test('an older position for the same device is ignored, a newer one applied', () => {
@@ -27,7 +54,12 @@ test('an older position for the same device is ignored, a newer one applied', ()
 test('positions from two devices for one book are kept separately', () => {
   store.putPosition(pos())
   store.putPosition(pos({ device: 'ipad', progression: 0.6 }))
-  expect(store.positionsFor('b1').map((p) => p.device).sort()).toEqual(['ipad', 'iphone'])
+  expect(
+    store
+      .positionsFor('b1')
+      .map((p) => p.device)
+      .sort(),
+  ).toEqual(['ipad', 'iphone'])
 })
 
 test('an annotation with an equal updatedAt is ignored', () => {

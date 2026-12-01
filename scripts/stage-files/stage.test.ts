@@ -8,7 +8,9 @@ import type { AppleBook } from '../import-apple-books/appleBooks.ts'
 import { stageFiles } from './stage.ts'
 
 let dir: string
-beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'stacks-stage-')) })
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), 'stacks-stage-'))
+})
 afterEach(() => rmSync(dir, { recursive: true, force: true }))
 
 test('zips a folder EPUB, copies a PDF, and skips Book Store items and missing files', () => {

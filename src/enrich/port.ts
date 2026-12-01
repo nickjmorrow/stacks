@@ -2,7 +2,11 @@
 
 import type { LookupResult } from '../lookup/ports.ts'
 
-export interface NeedsLookItem { bookId: string; pageTitle: string; candidates: LookupResult[] }
+export interface NeedsLookItem {
+  bookId: string
+  pageTitle: string
+  candidates: LookupResult[]
+}
 
 export interface EnricherPort {
   needsLook(): Promise<NeedsLookItem[]>

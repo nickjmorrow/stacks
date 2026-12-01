@@ -64,20 +64,12 @@ describe('planImport', () => {
     const existing = [title({ pageTitle: 'The Time Machine (1895)', status: 'done', year: 1895 })]
     const plan = planImport([book({ assetId: 'L1', title: 'The Time Machine', author: 'H. G. Wells' })], existing)
     expect(plan.create).toEqual([])
-    expect(plan.update).toEqual([
-      { pageId: existing[0]!.pageId, fields: { 'apple-books': 'L1', author: 'H. G. Wells' } },
-    ])
+    expect(plan.update).toEqual([{ pageId: existing[0]!.pageId, fields: { 'apple-books': 'L1', author: 'H. G. Wells' } }])
   })
 
   it('moves status forward only', () => {
-    const existing = [
-      title({ pageTitle: 'Up', status: 'want', appleBooks: 'U' }),
-      title({ pageTitle: 'Back', status: 'done', appleBooks: 'B' }),
-    ]
-    const plan = planImport(
-      [book({ assetId: 'U', title: 'Up', progress: 0.5 }), book({ assetId: 'B', title: 'Back', progress: 0.1 })],
-      existing,
-    )
+    const existing = [title({ pageTitle: 'Up', status: 'want', appleBooks: 'U' }), title({ pageTitle: 'Back', status: 'done', appleBooks: 'B' })]
+    const plan = planImport([book({ assetId: 'U', title: 'Up', progress: 0.5 }), book({ assetId: 'B', title: 'Back', progress: 0.1 })], existing)
     expect(plan.update).toEqual([{ pageId: existing[0]!.pageId, fields: { status: 'doing' } }])
   })
 
@@ -101,19 +93,13 @@ describe('planImport', () => {
   })
 
   it('treats variants of one title as library duplicates', () => {
-    const plan = planImport(
-      [book({ assetId: 'A', title: 'Dracula' }), book({ assetId: 'B', title: 'Dracula (Unabridged)', progress: 0.5 })],
-      [],
-    )
+    const plan = planImport([book({ assetId: 'A', title: 'Dracula' }), book({ assetId: 'B', title: 'Dracula (Unabridged)', progress: 0.5 })], [])
     expect(plan.create).toHaveLength(1)
     expect(plan.skipped).toHaveLength(1)
   })
 
   it('keeps the furthest-along of two library duplicates', () => {
-    const plan = planImport(
-      [book({ assetId: 'D1', title: 'Dracula' }), book({ assetId: 'D2', title: 'Dracula', progress: 0.3 })],
-      [],
-    )
+    const plan = planImport([book({ assetId: 'D1', title: 'Dracula' }), book({ assetId: 'D2', title: 'Dracula', progress: 0.3 })], [])
     expect(plan.create).toHaveLength(1)
     expect(plan.create[0]!.fields['apple-books']).toBe('D2')
     expect(plan.skipped).toEqual([{ assetId: 'D1', title: 'Dracula', reason: 'duplicate in Apple Books' }])
@@ -142,47 +128,59 @@ describe('planImport', () => {
     const own = (o: Partial<AppleBook> & { assetId: string; title: string }) => book({ path: `/Books/${o.title}.epub`, ...o })
 
     it('a Book Store edition with a subtitle joins the page of your own file', () => {
-      const plan = planImport([
-        own({ assetId: '8A63', title: 'Walden', author: 'Henry David Thoreau' }),
-        book({ assetId: 'S1001', title: 'Walden: Or, Life in the Woods', author: 'Bill McKibben & Henry D. Thoreau' }),
-      ], [])
+      const plan = planImport(
+        [
+          own({ assetId: '8A63', title: 'Walden', author: 'Henry David Thoreau' }),
+          book({ assetId: 'S1001', title: 'Walden: Or, Life in the Woods', author: 'Bill McKibben & Henry D. Thoreau' }),
+        ],
+        [],
+      )
       expect(plan.create.map((c) => [c.pageTitle, c.fields['apple-books']])).toEqual([['Walden', '8A63']])
       expect(plan.skipped).toEqual([{ assetId: 'S1001', title: 'Walden: Or, Life in the Woods', reason: 'same book as "Walden"' }])
     })
 
     it('your own file gets the page even when the Book Store edition is further along, and the page takes the furthest status', () => {
-      const plan = planImport([
-        book({ assetId: 'S1002', title: 'The Art of War : A New Translation', author: 'Lionel Giles Ph.D. & Sun Tzu', finished: true, progress: 1 }),
-        own({ assetId: 'D71C', title: 'The Art of War', author: 'Sun Tzu' }),
-      ], [])
+      const plan = planImport(
+        [
+          book({ assetId: 'S1002', title: 'The Art of War : A New Translation', author: 'Lionel Giles Ph.D. & Sun Tzu', finished: true, progress: 1 }),
+          own({ assetId: 'D71C', title: 'The Art of War', author: 'Sun Tzu' }),
+        ],
+        [],
+      )
       expect(plan.create).toHaveLength(1)
       expect(plan.create[0]!.fields).toMatchObject({ 'apple-books': 'D71C', status: 'done' })
     })
 
     it('matches a page already in Grimoire by main title and author', () => {
       const existing = [title({ pageTitle: 'Common Sense', author: 'Thomas Paine', year: 1776 })]
-      const plan = planImport([
-        book({ assetId: 'S1003', title: 'Common Sense : Addressed to the Inhabitants of America', author: 'Thomas Paine', progress: 0.5 }),
-        own({ assetId: 'C7FE', title: 'Common Sense', author: 'Thomas Paine' }),
-      ], existing)
+      const plan = planImport(
+        [
+          book({ assetId: 'S1003', title: 'Common Sense : Addressed to the Inhabitants of America', author: 'Thomas Paine', progress: 0.5 }),
+          own({ assetId: 'C7FE', title: 'Common Sense', author: 'Thomas Paine' }),
+        ],
+        existing,
+      )
       expect(plan.create).toEqual([])
       expect(plan.update).toEqual([{ pageId: 'p-Common Sense', fields: { 'apple-books': 'C7FE', status: 'doing' } }])
       expect(plan.skipped.map((s) => s.reason)).toEqual(['same book as "Common Sense"'])
     })
 
     it('different authors are different books', () => {
-      const plan = planImport([
-        own({ assetId: 'F1', title: 'Utopia', author: 'Thomas More' }),
-        book({ assetId: 'F2', title: 'Utopia: A Novel', author: 'Someone Else' }),
-      ], [])
+      const plan = planImport(
+        [own({ assetId: 'F1', title: 'Utopia', author: 'Thomas More' }), book({ assetId: 'F2', title: 'Utopia: A Novel', author: 'Someone Else' })],
+        [],
+      )
       expect(plan.create.map((c) => c.pageTitle)).toEqual(['Utopia', 'Utopia: A Novel'])
     })
 
     it('your own file with a year and a Book Store edition with a subtitle still share one page', () => {
-      const plan = planImport([
-        own({ assetId: '8A63', title: 'Walden', author: 'Henry David Thoreau', year: 2010 }),
-        book({ assetId: 'S1001', title: 'Walden: Or, Life in the Woods', author: 'Henry David Thoreau', year: 2011 }),
-      ], [])
+      const plan = planImport(
+        [
+          own({ assetId: '8A63', title: 'Walden', author: 'Henry David Thoreau', year: 2010 }),
+          book({ assetId: 'S1001', title: 'Walden: Or, Life in the Woods', author: 'Henry David Thoreau', year: 2011 }),
+        ],
+        [],
+      )
       expect(plan.create.map((c) => c.pageTitle)).toEqual(['Walden (2010)'])
     })
   })

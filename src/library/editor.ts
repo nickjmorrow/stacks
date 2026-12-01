@@ -14,7 +14,10 @@ export type GrimoirePort = Pick<Grimoire, 'listTitles' | 'getTitle' | 'listTags'
 export type EditableField = 'status' | 'rating' | 'rec' | 'finished' | 'progress'
 export type EditableFields = Partial<Record<EditableField, string | null>>
 
-interface SetFieldsPayload { fields: EditableFields; opts: SetFieldsOptions }
+interface SetFieldsPayload {
+  fields: EditableFields
+  opts: SetFieldsOptions
+}
 
 export class BookEditor {
   private readonly grimoire: GrimoirePort
@@ -73,13 +76,21 @@ export class BookEditor {
     const before = this.inFlight.get(bookId) ?? Promise.resolve()
     const next = before.catch(() => {}).then(() => this.writeNow(bookId, book.pageId, op, payload, run))
     this.inFlight.set(bookId, next)
-    void next.catch(() => {}).finally(() => {
-      if (this.inFlight.get(bookId) === next) this.inFlight.delete(bookId)
-    })
+    void next
+      .catch(() => {})
+      .finally(() => {
+        if (this.inFlight.get(bookId) === next) this.inFlight.delete(bookId)
+      })
     return next
   }
 
-  private async writeNow(bookId: string, pageId: string, op: 'setFields' | 'setTags', payload: unknown, run: (pageId: string) => Promise<unknown>): Promise<{ pending: boolean }> {
+  private async writeNow(
+    bookId: string,
+    pageId: string,
+    op: 'setFields' | 'setTags',
+    payload: unknown,
+    run: (pageId: string) => Promise<unknown>,
+  ): Promise<{ pending: boolean }> {
     if (this.store.hasPendingGrimoire(bookId)) {
       this.store.enqueueGrimoire(bookId, op, payload, this.now())
       return { pending: true }

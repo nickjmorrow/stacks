@@ -7,8 +7,14 @@ import type { GrimoirePort } from './editor.ts'
 
 export function title(over: Partial<Title> & { pageId: string; pageTitle: string }): Title {
   return {
-    name: over.pageTitle.replace(/ \(\d{4}\)$/, ''), type: 'book', status: 'want', tags: [], notesText: '',
-    updatedAt: 1, createdAt: 1, ...over,
+    name: over.pageTitle.replace(/ \(\d{4}\)$/, ''),
+    type: 'book',
+    status: 'want',
+    tags: [],
+    notesText: '',
+    updatedAt: 1,
+    createdAt: 1,
+    ...over,
   }
 }
 

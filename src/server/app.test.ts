@@ -33,7 +33,9 @@ beforeEach(() => {
   const enricher: EnricherPort = {
     needsLook: async () => [{ bookId: 'b1', pageTitle: 'Dune (1965)', candidates: [] }],
     match: async () => {},
-    enrichSoon: (id) => { enrichSoon.push(id) },
+    enrichSoon: (id) => {
+      enrichSoon.push(id)
+    },
   }
   const files: FilesDeps = { store, grimoire: g, home, fetch: async () => new Response('', { status: 404 }), now: () => T0 }
   const editor = new BookEditor({ grimoire: g, store, now: () => T0 })
@@ -97,14 +99,51 @@ test('PATCH with a bad rating answers 400', async () => {
 
 test('POST /api/sync stores records and answers the changes', async () => {
   const req: SyncRequest = {
-    device: 'iphone', since: 0,
-    positions: [{ bookId: 'b1', device: 'iphone', locator: { href: 'OEBPS/ch1.xhtml', type: 'application/xhtml+xml', locations: { progression: 0.5, totalProgression: 0.43 } }, progression: 0.43, updatedAt: T0 }],
-    sessions: [{ sessionId: 's1', bookId: 'b1', device: 'iphone', startedAt: T0 - 600_000, endedAt: T0, activeSeconds: 540, startProgression: 0.4, endProgression: 0.43, pagesTurned: 12 }],
-    annotations: [{
-      annotationId: 'a1', bookId: 'b1', kind: 'note', color: 'yellow',
-      locator: { href: 'OEBPS/ch1.xhtml', type: 'application/xhtml+xml', locations: { progression: 0.5 }, text: { before: 'The ', highlight: 'spice must flow', after: '.' } },
-      text: 'spice must flow', note: 'the whole book in four words', createdAt: T0, updatedAt: T0, deletedAt: null, device: 'iphone', source: 'stacks',
-    }],
+    device: 'iphone',
+    since: 0,
+    positions: [
+      {
+        bookId: 'b1',
+        device: 'iphone',
+        locator: { href: 'OEBPS/ch1.xhtml', type: 'application/xhtml+xml', locations: { progression: 0.5, totalProgression: 0.43 } },
+        progression: 0.43,
+        updatedAt: T0,
+      },
+    ],
+    sessions: [
+      {
+        sessionId: 's1',
+        bookId: 'b1',
+        device: 'iphone',
+        startedAt: T0 - 600_000,
+        endedAt: T0,
+        activeSeconds: 540,
+        startProgression: 0.4,
+        endProgression: 0.43,
+        pagesTurned: 12,
+      },
+    ],
+    annotations: [
+      {
+        annotationId: 'a1',
+        bookId: 'b1',
+        kind: 'note',
+        color: 'yellow',
+        locator: {
+          href: 'OEBPS/ch1.xhtml',
+          type: 'application/xhtml+xml',
+          locations: { progression: 0.5 },
+          text: { before: 'The ', highlight: 'spice must flow', after: '.' },
+        },
+        text: 'spice must flow',
+        note: 'the whole book in four words',
+        createdAt: T0,
+        updatedAt: T0,
+        deletedAt: null,
+        device: 'iphone',
+        source: 'stacks',
+      },
+    ],
   }
   const res = await app.request('/api/sync', { method: 'POST', body: JSON.stringify(req) })
   expect(res.status).toBe(200)
@@ -117,8 +156,28 @@ test('POST /api/sync stores records and answers the changes', async () => {
 })
 
 test('GET /api/sessions filters by time', async () => {
-  store.putSession({ sessionId: 's1', bookId: 'b1', device: 'iphone', startedAt: 1000, endedAt: 2000, activeSeconds: 1, startProgression: 0, endProgression: 0, pagesTurned: 0 })
-  store.putSession({ sessionId: 's2', bookId: 'b1', device: 'iphone', startedAt: 9000, endedAt: 9500, activeSeconds: 1, startProgression: 0, endProgression: 0, pagesTurned: 0 })
+  store.putSession({
+    sessionId: 's1',
+    bookId: 'b1',
+    device: 'iphone',
+    startedAt: 1000,
+    endedAt: 2000,
+    activeSeconds: 1,
+    startProgression: 0,
+    endProgression: 0,
+    pagesTurned: 0,
+  })
+  store.putSession({
+    sessionId: 's2',
+    bookId: 'b1',
+    device: 'iphone',
+    startedAt: 9000,
+    endedAt: 9500,
+    activeSeconds: 1,
+    startProgression: 0,
+    endProgression: 0,
+    pagesTurned: 0,
+  })
   const res = await app.request('/api/sessions?from=5000&to=10000')
   expect(((await res.json()) as { sessions: { sessionId: string }[] }).sessions.map((s) => s.sessionId)).toEqual(['s2'])
 })
@@ -182,9 +241,15 @@ test('an upload over the size limit is refused with 413 even without a Content-L
       controller.close()
     },
   })
-  const small = createApp({ grimoire: g, store, editor: new BookEditor({ grimoire: g, store, now: () => T0 }),
+  const small = createApp({
+    grimoire: g,
+    store,
+    editor: new BookEditor({ grimoire: g, store, now: () => T0 }),
     files: { store, grimoire: g, home, fetch: async () => new Response('', { status: 404 }), now: () => T0 },
-    enricher: { needsLook: async () => [], match: async () => {}, enrichSoon: () => {} }, now: () => T0, maxUpload: 2048 })
+    enricher: { needsLook: async () => [], match: async () => {}, enrichSoon: () => {} },
+    now: () => T0,
+    maxUpload: 2048,
+  })
   const res = await small.request('/api/books', { method: 'POST', body: big, headers: { 'x-filename': 'big.epub' }, duplex: 'half' } as RequestInit)
   expect(res.status).toBe(413)
 })

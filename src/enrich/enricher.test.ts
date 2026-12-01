@@ -30,12 +30,20 @@ function fakeFetch(routes: Routes) {
     const key = u.pathname === '/search.json' ? `/search.json?${u.searchParams.get('title')}` : u.pathname
     return key in routes ? new Response(JSON.stringify(routes[key])) : new Response('{}', { status: 404 })
   }
-  return { fetch, calls, setDown: (d: boolean) => { down = d } }
+  return {
+    fetch,
+    calls,
+    setDown: (d: boolean) => {
+      down = d
+    },
+  }
 }
 
 const DUNE_WORK = {
   description: 'Set on the desert planet Arrakis, Dune is the story of Paul Atreides. More follows.',
-  authors: [{ author: { key: '/authors/OL79034A' } }], first_publish_date: '1965', subjects: ['Science fiction', 'Fiction'],
+  authors: [{ author: { key: '/authors/OL79034A' } }],
+  first_publish_date: '1965',
+  subjects: ['Science fiction', 'Fiction'],
 }
 const ROUTES: Routes = {
   '/isbn/9780441013593.json': { key: '/books/OL1M', works: [{ key: '/works/OL893415W' }], covers: [123], number_of_pages: 604, publishers: ['Ace'] },
@@ -67,9 +75,19 @@ test('a book with an ISBN gets author, year, genre and summary, and is done', as
   store.insertBook(bookRow({ publisher: null, pageCount: null, olWork: null, olEdition: null }))
   expect(await enricher.runOnce()).toEqual({ done: 1, needsLook: 0, failed: 0 })
   expect(g.titles.get('p1')).toMatchObject({
-    author: 'Frank Herbert', year: 1965, genre: ['Science Fiction'], summary: 'Set on the desert planet Arrakis, Dune is the story of Paul Atreides.',
+    author: 'Frank Herbert',
+    year: 1965,
+    genre: ['Science Fiction'],
+    summary: 'Set on the desert planet Arrakis, Dune is the story of Paul Atreides.',
   })
-  expect(store.getBook('b1')).toMatchObject({ lookupState: 'done', olWork: 'OL893415W', olEdition: 'OL1M', pageCount: 604, publisher: 'Ace', lookupTriedAt: now })
+  expect(store.getBook('b1')).toMatchObject({
+    lookupState: 'done',
+    olWork: 'OL893415W',
+    olEdition: 'OL1M',
+    pageCount: 604,
+    publisher: 'Ace',
+    lookupTriedAt: now,
+  })
 })
 
 test('a value already on the page is never overwritten', async () => {
@@ -80,10 +98,12 @@ test('a value already on the page is never overwritten', async () => {
 })
 
 test('without an ISBN, one clear title and author match is accepted', async () => {
-  ROUTES['/search.json?Dune'] = { docs: [
-    { key: '/works/OL893415W', title: 'Dune', author_name: ['Frank Herbert'], first_publish_year: 1965 },
-    { key: '/works/OL2W', title: 'Dune Messiah', author_name: ['Frank Herbert'] },
-  ] }
+  ROUTES['/search.json?Dune'] = {
+    docs: [
+      { key: '/works/OL893415W', title: 'Dune', author_name: ['Frank Herbert'], first_publish_year: 1965 },
+      { key: '/works/OL2W', title: 'Dune Messiah', author_name: ['Frank Herbert'] },
+    ],
+  }
   g.titles.set('p1', title({ pageId: 'p1', pageTitle: 'Dune', author: 'Frank Herbert' }))
   store.insertBook(bookRow({ isbn: null }))
   expect(await enricher.runOnce()).toEqual({ done: 1, needsLook: 0, failed: 0 })
@@ -91,10 +111,12 @@ test('without an ISBN, one clear title and author match is accepted', async () =
 })
 
 test('two same-title results put the book in Needs a look, with candidates', async () => {
-  ROUTES['/search.json?Utopia'] = { docs: [
-    { key: '/works/OL10W', title: 'Utopia', author_name: ['Thomas More'], first_publish_year: 1990 },
-    { key: '/works/OL11W', title: 'Utopia', author_name: ['Someone Else'], first_publish_year: 2010 },
-  ] }
+  ROUTES['/search.json?Utopia'] = {
+    docs: [
+      { key: '/works/OL10W', title: 'Utopia', author_name: ['Thomas More'], first_publish_year: 1990 },
+      { key: '/works/OL11W', title: 'Utopia', author_name: ['Someone Else'], first_publish_year: 2010 },
+    ],
+  }
   g.titles.set('p1', title({ pageId: 'p1', pageTitle: 'Utopia' }))
   store.insertBook(bookRow({ isbn: null }))
   expect(await enricher.runOnce()).toEqual({ done: 0, needsLook: 1, failed: 0 })
@@ -132,11 +154,13 @@ test('enrichSoon looks one book up without waiting', async () => {
   expect(store.getBook('b1')?.lookupState).toBe('done')
 })
 
-test('several works with the same title and author take Open Library\'s top match', async () => {
-  ROUTES['/search.json?Dracula'] = { docs: [
-    { key: '/works/OL85892W', title: 'Dracula', author_name: ['Bram Stoker'], first_publish_year: 1897 },
-    { key: '/works/OL99W', title: 'Dracula', author_name: ['Bram Stoker'], first_publish_year: 1901 },
-  ] }
+test("several works with the same title and author take Open Library's top match", async () => {
+  ROUTES['/search.json?Dracula'] = {
+    docs: [
+      { key: '/works/OL85892W', title: 'Dracula', author_name: ['Bram Stoker'], first_publish_year: 1897 },
+      { key: '/works/OL99W', title: 'Dracula', author_name: ['Bram Stoker'], first_publish_year: 1901 },
+    ],
+  }
   ROUTES['/works/OL85892W.json'] = { description: 'A vampire story.', first_publish_date: '1897', subjects: ['Horror'], authors: [] }
   g.titles.set('p1', title({ pageId: 'p1', pageTitle: 'Dracula', author: 'Stoker, Bram' }))
   store.insertBook(bookRow({ isbn: null }))

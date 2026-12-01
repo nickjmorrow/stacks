@@ -81,10 +81,23 @@ export async function addFile(
 
   const bookId = randomUUID()
   store.insertBook({
-    bookId, pageId: page.pageId, format, fileSha256: sha, fileSize: input.bytes.length, originalName: input.originalName,
-    isbn: md.isbn ?? null, publisher: md.publisher ?? null, language: md.language ?? null, pageCount: null,
-    olWork: null, olEdition: null, cover: 'generated', appleBooksId: input.appleBooksId ?? null, addedAt: deps.now(),
-    lookupState: 'pending', lookupTriedAt: null,
+    bookId,
+    pageId: page.pageId,
+    format,
+    fileSha256: sha,
+    fileSize: input.bytes.length,
+    originalName: input.originalName,
+    isbn: md.isbn ?? null,
+    publisher: md.publisher ?? null,
+    language: md.language ?? null,
+    pageCount: null,
+    olWork: null,
+    olEdition: null,
+    cover: 'generated',
+    appleBooksId: input.appleBooksId ?? null,
+    addedAt: deps.now(),
+    lookupState: 'pending',
+    lookupTriedAt: null,
   })
   try {
     mkdirSync(join(home, 'files'), { recursive: true })

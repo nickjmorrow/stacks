@@ -25,7 +25,10 @@ async function main(args: string[]): Promise<number> {
   const store = new Store(config.db)
   try {
     const deps = {
-      store, grimoire: new Grimoire({ author: 'claude' }), home: config.home, now: () => Date.now(),
+      store,
+      grimoire: new Grimoire({ author: 'claude' }),
+      home: config.home,
+      now: () => Date.now(),
       fetch: (url: string) => fetch(url, { signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS) }),
     }
     const dryRun = !args.includes('--apply')
@@ -38,7 +41,12 @@ async function main(args: string[]): Promise<number> {
   }
 }
 
-main(process.argv.slice(2)).then((code) => { process.exitCode = code }, (e) => {
-  console.error(e instanceof Error ? e.message : e)
-  process.exitCode = 1
-})
+main(process.argv.slice(2)).then(
+  (code) => {
+    process.exitCode = code
+  },
+  (e) => {
+    console.error(e instanceof Error ? e.message : e)
+    process.exitCode = 1
+  },
+)

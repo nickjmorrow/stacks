@@ -56,9 +56,15 @@ function position(o: Obj): Position {
 
 function session(o: Obj): Session {
   return {
-    sessionId: str(o, 'sessionId'), bookId: str(o, 'bookId'), device: str(o, 'device'),
-    startedAt: int(o, 'startedAt'), endedAt: int(o, 'endedAt'), activeSeconds: int(o, 'activeSeconds'),
-    startProgression: num(o, 'startProgression', 0, 1), endProgression: num(o, 'endProgression', 0, 1), pagesTurned: int(o, 'pagesTurned'),
+    sessionId: str(o, 'sessionId'),
+    bookId: str(o, 'bookId'),
+    device: str(o, 'device'),
+    startedAt: int(o, 'startedAt'),
+    endedAt: int(o, 'endedAt'),
+    activeSeconds: int(o, 'activeSeconds'),
+    startProgression: num(o, 'startProgression', 0, 1),
+    endProgression: num(o, 'endProgression', 0, 1),
+    pagesTurned: int(o, 'pagesTurned'),
   }
 }
 
@@ -69,9 +75,18 @@ function annotation(o: Obj): Annotation {
   if (typeof o.text !== 'string' || o.text.length > MAX_TEXT) throw new BadRequest(`text must be a string of at most ${MAX_TEXT} characters`)
   if (o.note !== null && (typeof o.note !== 'string' || o.note.length > MAX_TEXT)) throw new BadRequest(`note must be null or at most ${MAX_TEXT} characters`)
   return {
-    annotationId: str(o, 'annotationId'), bookId: str(o, 'bookId'), kind: o.kind, color: o.color as Annotation['color'],
-    locator: locator(o), text: o.text, note: o.note as string | null, createdAt: int(o, 'createdAt'), updatedAt: int(o, 'updatedAt'),
-    deletedAt: o.deletedAt === null ? null : int(o, 'deletedAt'), device: str(o, 'device'), source: o.source,
+    annotationId: str(o, 'annotationId'),
+    bookId: str(o, 'bookId'),
+    kind: o.kind,
+    color: o.color as Annotation['color'],
+    locator: locator(o),
+    text: o.text,
+    note: o.note as string | null,
+    createdAt: int(o, 'createdAt'),
+    updatedAt: int(o, 'updatedAt'),
+    deletedAt: o.deletedAt === null ? null : int(o, 'deletedAt'),
+    device: str(o, 'device'),
+    source: o.source,
   }
 }
 
@@ -119,7 +134,8 @@ export function parseBookPatch(body: unknown): { fields: Omit<EditableFields, 'p
         fields.status = v as string
         break
       case 'rating':
-        if (v !== null && !(typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 5)) throw new BadRequest('rating must be a whole number from 1 to 5, or null')
+        if (v !== null && !(typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 5))
+          throw new BadRequest('rating must be a whole number from 1 to 5, or null')
         fields.rating = v === null ? null : String(v)
         break
       case 'rec':

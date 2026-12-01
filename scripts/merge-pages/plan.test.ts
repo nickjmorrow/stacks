@@ -2,8 +2,7 @@ import type { ExistingPage } from '../lib/live.ts'
 import type { AppleBook } from '../import-apple-books/appleBooks.ts'
 import { planMerges, type MergeLists } from './plan.ts'
 
-const book = (assetId: string, title: string, over: Partial<AppleBook> = {}): AppleBook =>
-  ({ assetId, title, progress: 0, finished: false, ...over })
+const book = (assetId: string, title: string, over: Partial<AppleBook> = {}): AppleBook => ({ assetId, title, progress: 0, finished: false, ...over })
 
 const LISTS: MergeLists = {
   merges: ['Walden', 'Meditations', 'The Prince', 'Beowulf'],
@@ -23,10 +22,7 @@ const LIBRARY: AppleBook[] = [
   book('A7', 'Dune'),
 ]
 const page = (title: string): [string, ExistingPage] => [title.toLowerCase(), { title, isTitle: false }]
-const EXISTING = new Map([
-  page('walden'), page('Meditations'), page('the prince'),
-  page('Beowulf'), page('utopia'), page('leviathan'),
-])
+const EXISTING = new Map([page('walden'), page('Meditations'), page('the prince'), page('Beowulf'), page('utopia'), page('leviathan')])
 
 test('finds all four merges and both separates', () => {
   const { plans, missing, skipped } = planMerges(LIBRARY, EXISTING, LISTS)
@@ -43,7 +39,11 @@ test('finds all four merges and both separates', () => {
 })
 
 test('a page or book that is not there is reported as missing', () => {
-  const { plans, missing } = planMerges(LIBRARY.filter((b) => b.assetId !== 'A4'), new Map([...EXISTING].filter(([k]) => k !== 'utopia')), LISTS)
+  const { plans, missing } = planMerges(
+    LIBRARY.filter((b) => b.assetId !== 'A4'),
+    new Map([...EXISTING].filter(([k]) => k !== 'utopia')),
+    LISTS,
+  )
   expect(plans.map((p) => p.page)).not.toContain('Beowulf')
   expect(missing).toEqual(['Beowulf: no Apple Books item', 'Utopia: no page named Utopia'])
 })

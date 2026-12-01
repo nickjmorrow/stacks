@@ -6,7 +6,9 @@ import { normalizeRating, normalizeStatus, parseProps, parseTagLine, setProp, sp
 import { grim, GrimError } from './grim.ts'
 
 /** A write that only happens if, inside the write queue, the page's live status is one of these. */
-export interface SetFieldsOptions { onlyIfStatus?: Status[] }
+export interface SetFieldsOptions {
+  onlyIfStatus?: Status[]
+}
 
 /** A block or page that doesn't exist. The API answers 404. */
 export class NotFoundError extends Error {}
@@ -104,7 +106,11 @@ function toTitle(row: TitleRow): Title | null {
   const seen = new Set([MEDIA_TAG])
   const tags = tagNames.filter((t) => !seen.has(t.toLowerCase()) && seen.add(t.toLowerCase()))
   const { name, year } = splitPageTitle(row.title)
-  const genre = props.get('genre')?.split(',').map((g) => g.trim()).filter(Boolean)
+  const genre = props
+    .get('genre')
+    ?.split(',')
+    .map((g) => g.trim())
+    .filter(Boolean)
   return {
     pageId: row.id,
     pageTitle: row.title,
@@ -136,11 +142,14 @@ interface PageHead {
 }
 
 async function pageHeads(where: string): Promise<PageHead[]> {
-  return (await grim(['query', `
+  return (await grim([
+    'query',
+    `
     select p.id, p.title, b.id as block_id, b.text
     from pages p left join blocks b on b.id = (
       select x.id from blocks x where x.page_id = p.id and x.parent_id is null order by x.order_key limit 1)
-    where ${where}`])) as PageHead[]
+    where ${where}`,
+  ])) as PageHead[]
 }
 
 /** The page with this title (grim titles are unique ignoring case), if any. */
@@ -179,9 +188,11 @@ async function addBlock(as: As, pageTitle: string, text: string): Promise<string
 
 /** A page's top-level blocks in order. */
 async function topBlocks(pageId: string): Promise<{ id: string; text: string }[]> {
-  return (await grim(['query', `
-    select id, text from blocks where page_id = ${sql(pageId)} and parent_id is null order by order_key`])) as
-    { id: string; text: string }[]
+  return (await grim([
+    'query',
+    `
+    select id, text from blocks where page_id = ${sql(pageId)} and parent_id is null order by order_key`,
+  ])) as { id: string; text: string }[]
 }
 
 /**
@@ -206,7 +217,10 @@ async function putPropsFirst(
     id = await addBlock(as, page.title, build(''))
   }
   const blocks = await topBlocks(page.id)
-  for (const above of blocks.slice(0, blocks.findIndex((b) => b.id === id))) {
+  for (const above of blocks.slice(
+    0,
+    blocks.findIndex((b) => b.id === id),
+  )) {
     await grim(['move', above.id, '--page', page.title], as)
   }
 }
@@ -254,7 +268,9 @@ function conflictsWith(page: PageHead, type: MediaType, fields: Partial<Record<F
   const differs = (have?: string, want?: string) => !!have && !!want && have !== want
   const wantYear = int(fields.year) ?? year
   const haveYear = int(props.get('year'))
-  return differs(props.get('apple-books'), fields['apple-books']) || (wantYear !== undefined && haveYear !== undefined && wantYear !== haveYear) ? 'different-work' : null
+  return differs(props.get('apple-books'), fields['apple-books']) || (wantYear !== undefined && haveYear !== undefined && wantYear !== haveYear)
+    ? 'different-work'
+    : null
 }
 
 export class Grimoire {
@@ -275,12 +291,15 @@ export class Grimoire {
     if (!row) return null
     // Every block but the property block, depth first in page order: char(1) sorts below any order-key
     // character, so a block's children come before its next sibling.
-    const notes = (await grim(['query', `
+    const notes = (await grim([
+      'query',
+      `
       with recursive tree(id, text, path) as (
         select id, text, order_key from blocks where page_id = ${sql(pageId)} and parent_id is null
         union all
         select b.id, b.text, tree.path || char(1) || b.order_key from blocks b join tree on b.parent_id = tree.id)
-      select id, text from tree where id <> ${sql(row.prop_block)} order by path`])) as { id: string; text: string }[]
+      select id, text from tree where id <> ${sql(row.prop_block)} order by path`,
+    ])) as { id: string; text: string }[]
     const title = toTitle({ ...row, notes_text: notes.map((n) => n.text).join('\n') })
     return title && { ...title, propBlockId: row.prop_block, notes }
   }
@@ -295,7 +314,9 @@ export class Grimoire {
         counts.set(tag.toLowerCase(), entry)
       }
     }
-    const pages = (await grim(['query', `
+    const pages = (await grim([
+      'query',
+      `
       select p.title_lower, p.title,
         (select b.text from blocks b where b.page_id = p.id and b.parent_id is null
           order by b.order_key limit 1) as first_text
@@ -303,8 +324,8 @@ export class Grimoire {
       where p.title_lower in (select value from json_each(${sql(JSON.stringify([...counts.keys()]))}))
         or exists (
           select 1 from block_props bp join properties pr on pr.id = bp.property_id
-          where bp.owner_kind = 'page' and bp.owner_id = p.id and pr.key = 'group')`])) as
-      { title_lower: string; title: string; first_text: string | null }[]
+          where bp.owner_kind = 'page' and bp.owner_id = p.id and pr.key = 'group')`,
+    ])) as { title_lower: string; title: string; first_text: string | null }[]
 
     const tags = new Map<string, TagInfo>()
     for (const [key, { spelling, count }] of counts) tags.set(key, { title: spelling, count })
@@ -393,13 +414,7 @@ export class Grimoire {
    * block when that block has properties, else adds a property block before everything else.
    * Otherwise creates the page.
    */
-  async createTitle(input: {
-    name: string
-    year?: number
-    type: MediaType
-    fields: Partial<Record<FieldKey, string>>
-    tags: string[]
-  }): Promise<Title> {
+  async createTitle(input: { name: string; year?: number; type: MediaType; fields: Partial<Record<FieldKey, string>>; tags: string[] }): Promise<Title> {
     const name = input.name.trim()
     if (!name) throw new Error('a title needs a name')
     if (!MEDIA_TYPES.includes(input.type)) throw new Error(`unknown type: ${input.type}`)
@@ -412,7 +427,10 @@ export class Grimoire {
       let addYear = false
       const pageConflict = page ? conflictsWith(page, input.type, input.fields, input.year) : null
       if (page && pageConflict) {
-        throw new TitleConflictError(`${page.title} is already ${pageConflict === 'other-type' ? `something other than a ${input.type}` : 'a title for a different work'}`, pageConflict)
+        throw new TitleConflictError(
+          `${page.title} is already ${pageConflict === 'other-type' ? `something other than a ${input.type}` : 'a title for a different work'}`,
+          pageConflict,
+        )
       }
       if (!page && input.year) {
         const bare = await pageNamed(name)
@@ -468,7 +486,12 @@ export class Grimoire {
       }
       if (group === null) return
       const target = page ?? { id: ((await grim(['create-page', tag], this.as)) as { id: string }).id, title: tag }
-      await putPropsFirst(this.as, target, (props) => props.has('group'), (text) => setProp(text, 'group', group))
+      await putPropsFirst(
+        this.as,
+        target,
+        (props) => props.has('group'),
+        (text) => setProp(text, 'group', group),
+      )
     })
   }
 

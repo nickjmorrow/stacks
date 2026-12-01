@@ -45,9 +45,21 @@ export function setProp(text: string, key: FieldKey | 'tags' | 'group', value: s
 }
 
 const STATUS_WORDS: Record<string, Status> = {
-  want: 'want', todo: 'want', 'to-play': 'want', installed: 'want', 'to read': 'want', 'to-read': 'want',
-  doing: 'doing', reading: 'doing', playing: 'doing', watching: 'doing',
-  done: 'done', played: 'done', watched: 'done', read: 'done', finished: 'done',
+  want: 'want',
+  todo: 'want',
+  'to-play': 'want',
+  installed: 'want',
+  'to read': 'want',
+  'to-read': 'want',
+  doing: 'doing',
+  reading: 'doing',
+  playing: 'doing',
+  watching: 'doing',
+  done: 'done',
+  played: 'done',
+  watched: 'done',
+  read: 'done',
+  finished: 'done',
   dropped: 'dropped',
 }
 
@@ -70,7 +82,10 @@ export function tagLine(tags: string[]): string {
   const rest: string[] = []
   for (const t of tags) {
     const k = t.toLowerCase()
-    if (!seen.has(k)) { seen.add(k); rest.push(t) }
+    if (!seen.has(k)) {
+      seen.add(k)
+      rest.push(t)
+    }
   }
   return [MEDIA_TAG, ...rest].map((t) => `[[${t}]]`).join(', ')
 }

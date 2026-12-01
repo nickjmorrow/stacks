@@ -9,8 +9,14 @@ import type { FieldKey, Status } from '../../src/shared/title.ts'
 import { normalizeRating, parseProps } from '../../src/shared/titleFormat.ts'
 import type { PlannedBook } from '../lib/planned.ts'
 
-export interface Block { text: string; children?: Block[] }
-export interface SkippedLine { text: string; reason: string }
+export interface Block {
+  text: string
+  children?: Block[]
+}
+export interface SkippedLine {
+  text: string
+  reason: string
+}
 
 const SECTION_STATUS: Record<string, Status> = {
   reading: 'doing',
@@ -71,7 +77,10 @@ export function parseBooksPage(blocks: Block[]): { books: PlannedBook[]; skipped
       const key = book.pageTitle.toLowerCase()
       if (!book.pageTitle) skipped.push({ text: b.text, reason: 'empty title' })
       else if (seen.has(key)) skipped.push({ text: b.text, reason: 'duplicate' })
-      else { seen.add(key); books.push(book) }
+      else {
+        seen.add(key)
+        books.push(book)
+      }
       return
     }
     for (const c of b.children ?? []) visit(c, status, rec, [...path, b.text.trim()])

@@ -11,7 +11,11 @@ export interface MigrationWriter {
   addNote(pageId: string, text: string): Promise<{ id: string }>
 }
 
-export interface MigrationCounts { written: number; notes: number; failed: { name: string; error: string }[] }
+export interface MigrationCounts {
+  written: number
+  notes: number
+  failed: { name: string; error: string }[]
+}
 
 export async function applyBooks(books: PlannedBook[], writer: MigrationWriter): Promise<MigrationCounts> {
   const counts: MigrationCounts = { written: 0, notes: 0, failed: [] }

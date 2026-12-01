@@ -13,7 +13,12 @@ export function cleanTitle(title: string): string {
 }
 
 /** Comparison key: lowercase, punctuation and whitespace collapsed. */
-export const lc = (s: string) => s.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+export const lc = (s: string) =>
+  s
+    .normalize('NFC')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
 
 /** The title before any subtitle, without a page name's " (Year)" or " (book)": "Walden: Or, Life in the Woods (1854)" → "walden". */
 export function mainTitle(s: string): string {
@@ -22,7 +27,12 @@ export function mainTitle(s: string): string {
 }
 
 const NOT_NAMES = new Set(['phd', 'psyd', 'md', 'jr', 'sr', 'dr', 'and', 'the'])
-const authorWords = (a?: string) => new Set(lc(a ?? '').split(' ').filter((w) => w.length >= 3 && !NOT_NAMES.has(w)))
+const authorWords = (a?: string) =>
+  new Set(
+    lc(a ?? '')
+      .split(' ')
+      .filter((w) => w.length >= 3 && !NOT_NAMES.has(w)),
+  )
 
 /** Two author strings share a name ("Lionel Giles Ph.D. & Sun Tzu" and "Sun Tzu"). */
 export function sharesAuthor(a?: string, b?: string): boolean {

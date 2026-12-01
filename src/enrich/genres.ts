@@ -24,7 +24,9 @@ const RULES: [RegExp, string][] = [
 /** Up to two genres, in rule order; "Fiction" only when nothing more specific matched. */
 export function genreFromSubjects(subjects: string[]): string | undefined {
   const text = subjects.map((s) => s.toLowerCase())
-  const found = RULES.filter(([re]) => text.some((s) => re.test(s))).map(([, g]) => g).slice(0, 2)
+  const found = RULES.filter(([re]) => text.some((s) => re.test(s)))
+    .map(([, g]) => g)
+    .slice(0, 2)
   if (found.length === 0 && text.some((s) => /\bfiction\b/.test(s))) return 'Fiction'
   return found.length ? found.join(', ') : undefined
 }

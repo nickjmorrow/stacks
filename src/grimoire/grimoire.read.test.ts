@@ -5,7 +5,9 @@ import { makeTestGraph } from './testGraph.ts'
 let graph: Awaited<ReturnType<typeof makeTestGraph>>
 const g = new Grimoire()
 
-beforeAll(async () => { graph = await makeTestGraph() })
+beforeAll(async () => {
+  graph = await makeTestGraph()
+})
 afterAll(() => graph.cleanup())
 
 describe('listTitles', () => {
@@ -17,8 +19,14 @@ describe('listTitles', () => {
   test('reads properties, tags, year and notes', async () => {
     const abbey = (await g.listTitles()).find((t) => t.pageTitle === 'Northanger Abbey (2021)')!
     expect(abbey).toMatchObject({
-      name: 'Northanger Abbey', type: 'book', status: 'want', tags: ['Read with Alice'], year: 2021,
-      rec: 'Claude', appleBooks: 'tt1160419', genre: ['Action', 'Adventure', 'Drama'],
+      name: 'Northanger Abbey',
+      type: 'book',
+      status: 'want',
+      tags: ['Read with Alice'],
+      year: 2021,
+      rec: 'Claude',
+      appleBooks: 'tt1160419',
+      genre: ['Action', 'Adventure', 'Drama'],
     })
     expect(abbey.rating).toBeUndefined()
     expect(abbey.notesText).toContain('The bath chapters are')
@@ -72,13 +80,16 @@ describe('grim', () => {
     await grim(['create-page', '-dashed (2019)'], { author: 'claude' })
     const { blockIds } = (await grim(['insert', '--page', '-dashed (2019)', 'first note'], { author: 'claude' })) as { blockIds: string[] }
     await grim(['insert', '--after', blockIds[0]!, '--draft'], { author: 'claude' })
-    const rows = (await grim(['query', `
+    const rows = (await grim([
+      'query',
+      `
       select b.text from blocks b join pages p on p.id = b.page_id
-      where p.title = '-dashed (2019)' order by b.order_key`])) as { text: string }[]
+      where p.title = '-dashed (2019)' order by b.order_key`,
+    ])) as { text: string }[]
     expect(rows.map((r) => r.text)).toEqual(['first note', '--draft'])
   })
 
-  test('a failing command throws GrimError with grim\'s message', async () => {
+  test("a failing command throws GrimError with grim's message", async () => {
     await expect(grim(['query', 'select bogus'])).rejects.toThrow(GrimError)
     await expect(grim(['query', 'select bogus'])).rejects.toThrow(/no such column/)
   })

@@ -34,5 +34,9 @@ test('fetchOpenLibraryCover returns null on 404', async () => {
 })
 
 test('fetchOpenLibraryCover returns null when the network fails', async () => {
-  expect(await fetchOpenLibraryCover('9780441013593', async () => { throw new Error('offline') })).toBeNull()
+  expect(
+    await fetchOpenLibraryCover('9780441013593', async () => {
+      throw new Error('offline')
+    }),
+  ).toBeNull()
 })

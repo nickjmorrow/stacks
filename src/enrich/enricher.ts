@@ -29,12 +29,20 @@ export interface EnricherDeps {
 
 /** What to search for: the title without a series note "(Musketeers, Book 2)" or a subtitle. */
 export function searchTitle(name: string): string {
-  return cleanTitle(name).replace(/\s*\([^)]*\)\s*$/, '').split(/\s*:\s*/)[0]!.trim() || name
+  return (
+    cleanTitle(name)
+      .replace(/\s*\([^)]*\)\s*$/, '')
+      .split(/\s*:\s*/)[0]!
+      .trim() || name
+  )
 }
 
 /** Comparison key for titles: lowercase, accents folded, no punctuation or leading article. */
 function titleKey(name: string): string {
-  return lc(searchTitle(name)).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/^(the|a|an) /, '')
+  return lc(searchTitle(name))
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/^(the|a|an) /, '')
 }
 
 export class Enricher implements EnricherPort {
@@ -47,8 +55,9 @@ export class Enricher implements EnricherPort {
 
   async runOnce(): Promise<{ done: number; needsLook: number; failed: number }> {
     const counts = { done: 0, needsLook: 0, failed: 0 }
-    const due = this.deps.store.listBooks().filter((b) =>
-      b.lookupState === 'pending' || (b.lookupState === 'failed' && (b.lookupTriedAt ?? 0) <= this.deps.now() - RETRY_AFTER_MS))
+    const due = this.deps.store
+      .listBooks()
+      .filter((b) => b.lookupState === 'pending' || (b.lookupState === 'failed' && (b.lookupTriedAt ?? 0) <= this.deps.now() - RETRY_AFTER_MS))
     for (const book of due) {
       const outcome = await this.serial(() => this.enrich(book.bookId))
       if (outcome === 'done') counts.done++

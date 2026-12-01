@@ -62,7 +62,9 @@ test('an edit made while an earlier one for the same book is still in flight wai
   g.delays = [30] // edit A is slow, and grim goes down while it runs
   const a = editor.setFields('b1', { rating: '3' })
   const b = editor.setFields('b1', { rating: '4' })
-  setTimeout(() => { g.failing = true }, 10)
+  setTimeout(() => {
+    g.failing = true
+  }, 10)
   await Promise.all([a, b])
   g.failing = false
   await editor.retryOutbox()

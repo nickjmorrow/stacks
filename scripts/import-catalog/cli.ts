@@ -17,7 +17,8 @@ async function main(args: string[]): Promise<number> {
   const apply = args.includes('--apply')
   const r = copyCatalog(store, titles, tags, { apply })
   console.log(`${apply ? 'copied' : 'would copy'} ${r.copied} books and ${r.groups} tag groups`)
-  if (r.missingPage.length) console.log(`${r.missingPage.length} books have no Grimoire page and keep what the catalog already has: ${r.missingPage.join(', ')}`)
+  if (r.missingPage.length)
+    console.log(`${r.missingPage.length} books have no Grimoire page and keep what the catalog already has: ${r.missingPage.join(', ')}`)
   store.close()
   return 0
 }

@@ -14,7 +14,6 @@ import { confirm, existingPages, findCollisions, useGraph } from '../lib/live.ts
 import { applyImport } from './apply.ts'
 import { planImport } from './plan.ts'
 
-
 function flag(args: string[], name: string): string | undefined {
   const i = args.indexOf(name)
   return i >= 0 ? args[i + 1] : undefined
@@ -26,9 +25,7 @@ async function main(args: string[]): Promise<number> {
   const grimoire = new Grimoire({ author: 'claude' })
   const dbPath = flag(args, '--db') ?? defaultLibraryDb()
   const existingPath = flag(args, '--existing')
-  const existing: Title[] = existingPath
-    ? JSON.parse(readFileSync(resolve(existingPath), 'utf8')) as Title[]
-    : await grimoire.listTitles()
+  const existing: Title[] = existingPath ? (JSON.parse(readFileSync(resolve(existingPath), 'utf8')) as Title[]) : await grimoire.listTitles()
 
   const books = readAppleBooks(resolve(dbPath))
   const plan = planImport(books, existing)
@@ -42,7 +39,13 @@ async function main(args: string[]): Promise<number> {
   for (const s of plan.skipped) reasons[s.reason] = (reasons[s.reason] ?? 0) + 1
 
   console.log(`books read: ${books.length}`)
-  console.log(`create: ${plan.create.length} (${Object.entries(byStatus).map(([k, v]) => `${k} ${v}`).join(', ') || 'none'})`)
+  console.log(
+    `create: ${plan.create.length} (${
+      Object.entries(byStatus)
+        .map(([k, v]) => `${k} ${v}`)
+        .join(', ') || 'none'
+    })`,
+  )
   console.log(`update: ${plan.update.length}`)
   console.log(`skipped: ${plan.skipped.length}`)
   for (const [reason, n] of Object.entries(reasons)) console.log(`  ${reason}: ${n}`)
@@ -74,7 +77,12 @@ async function main(args: string[]): Promise<number> {
   return counts.failed.length > 0 ? 1 : 0
 }
 
-main(process.argv.slice(2)).then((code) => { process.exitCode = code }, (e) => {
-  console.error(e instanceof Error ? e.message : e)
-  process.exitCode = 1
-})
+main(process.argv.slice(2)).then(
+  (code) => {
+    process.exitCode = code
+  },
+  (e) => {
+    console.error(e instanceof Error ? e.message : e)
+    process.exitCode = 1
+  },
+)

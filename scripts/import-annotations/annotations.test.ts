@@ -14,7 +14,10 @@ const HREFS = Array.from({ length: 12 }, (_, i) => `OEBPS/ch${i + 1}.xhtml`)
 describe('cfiToLocator', () => {
   test('the spine step /6/14 is the seventh spine item', () => {
     expect(cfiToLocator('epubcfi(/6/14[Chapter_1]!/4/2/30/5,:187,:307)', HREFS, 'quoted')).toEqual({
-      href: 'OEBPS/ch7.xhtml', type: 'application/xhtml+xml', locations: {}, text: { highlight: 'quoted' },
+      href: 'OEBPS/ch7.xhtml',
+      type: 'application/xhtml+xml',
+      locations: {},
+      text: { highlight: 'quoted' },
     })
   })
   test('a CFI past the spine is null', () => expect(cfiToLocator('epubcfi(/6/40!/4/2)', HREFS, 'x')).toBeNull())
@@ -52,9 +55,39 @@ describe('Apple Books annotations', () => {
 
   test('reads highlights and last locations, converting dates and skipping deleted rows and bookmarks', () => {
     expect(readAppleAnnotations(dbPath)).toEqual([
-      { uuid: 'AAA-1', assetId: 'E1', type: 'highlight', cfi: 'epubcfi(/6/4!/4/2,:0,:5)', text: 'Hello', note: null, style: 3, createdAt: 978307200000, updatedAt: 978307210000 },
-      { uuid: 'BBB-2', assetId: 'E1', type: 'highlight', cfi: 'epubcfi(/6/2!/4/2,:0,:5)', text: 'World', note: 'my note', style: 4, createdAt: 978307300000, updatedAt: 978307400000 },
-      { uuid: 'DDD-4', assetId: 'E1', type: 'location', cfi: 'epubcfi(/6/4!/4/2/1,:0,:1)', text: null, note: null, style: 0, createdAt: 978307200000, updatedAt: 978307500000 },
+      {
+        uuid: 'AAA-1',
+        assetId: 'E1',
+        type: 'highlight',
+        cfi: 'epubcfi(/6/4!/4/2,:0,:5)',
+        text: 'Hello',
+        note: null,
+        style: 3,
+        createdAt: 978307200000,
+        updatedAt: 978307210000,
+      },
+      {
+        uuid: 'BBB-2',
+        assetId: 'E1',
+        type: 'highlight',
+        cfi: 'epubcfi(/6/2!/4/2,:0,:5)',
+        text: 'World',
+        note: 'my note',
+        style: 4,
+        createdAt: 978307300000,
+        updatedAt: 978307400000,
+      },
+      {
+        uuid: 'DDD-4',
+        assetId: 'E1',
+        type: 'location',
+        cfi: 'epubcfi(/6/4!/4/2/1,:0,:1)',
+        text: null,
+        note: null,
+        style: 0,
+        createdAt: 978307200000,
+        updatedAt: 978307500000,
+      },
     ])
   })
 
@@ -63,11 +96,32 @@ describe('Apple Books annotations', () => {
       E1: { bookId: 'b1', spine: ['OEBPS/ch1.xhtml', 'OEBPS/ch2.xhtml'], progress: 0.4, inProgress: true },
     })
     expect(records.annotations).toEqual([
-      expect.objectContaining({ annotationId: 'aaa-1', bookId: 'b1', kind: 'highlight', color: 'yellow', text: 'Hello', device: 'apple-books', source: 'apple-books', locator: expect.objectContaining({ href: 'OEBPS/ch2.xhtml' }) }),
-      expect.objectContaining({ annotationId: 'bbb-2', kind: 'note', color: 'pink', note: 'my note', locator: expect.objectContaining({ href: 'OEBPS/ch1.xhtml' }) }),
+      expect.objectContaining({
+        annotationId: 'aaa-1',
+        bookId: 'b1',
+        kind: 'highlight',
+        color: 'yellow',
+        text: 'Hello',
+        device: 'apple-books',
+        source: 'apple-books',
+        locator: expect.objectContaining({ href: 'OEBPS/ch2.xhtml' }),
+      }),
+      expect.objectContaining({
+        annotationId: 'bbb-2',
+        kind: 'note',
+        color: 'pink',
+        note: 'my note',
+        locator: expect.objectContaining({ href: 'OEBPS/ch1.xhtml' }),
+      }),
     ])
     expect(records.positions).toEqual([
-      { bookId: 'b1', device: 'apple-books', progression: 0.4, updatedAt: 978307500000, locator: { href: 'OEBPS/ch2.xhtml', type: 'application/xhtml+xml', locations: { totalProgression: 0.4 } } },
+      {
+        bookId: 'b1',
+        device: 'apple-books',
+        progression: 0.4,
+        updatedAt: 978307500000,
+        locator: { href: 'OEBPS/ch2.xhtml', type: 'application/xhtml+xml', locations: { totalProgression: 0.4 } },
+      },
     ])
     expect(records.unplaced).toEqual([])
   })

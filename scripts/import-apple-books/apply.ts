@@ -10,7 +10,11 @@ export interface ImportWriter {
   setFields(pageId: string, fields: Partial<Record<FieldKey, string | null>>): Promise<Title>
 }
 
-export interface ImportCounts { created: number; updated: number; failed: { name: string; error: string }[] }
+export interface ImportCounts {
+  created: number
+  updated: number
+  failed: { name: string; error: string }[]
+}
 
 /** Creates and updates book pages; one book's failure is recorded and the rest continue. */
 export async function applyImport(plan: ImportPlan, writer: ImportWriter): Promise<ImportCounts> {

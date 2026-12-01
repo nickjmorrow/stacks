@@ -38,12 +38,14 @@ export function readAppleAnnotations(dbPath: string): AppleAnnotation[] {
   // No immutable=1: it would miss changes Apple Books hasn't checkpointed yet.
   const db = new DatabaseSync(`${pathToFileURL(dbPath).href}?mode=ro`, { readOnly: true })
   try {
-    const rows = db.prepare(`
+    const rows = db
+      .prepare(`
       SELECT ZANNOTATIONTYPE, ZANNOTATIONSTYLE, ZANNOTATIONCREATIONDATE, ZANNOTATIONMODIFICATIONDATE, ZANNOTATIONASSETID,
              ZANNOTATIONLOCATION, ZANNOTATIONNOTE, ZANNOTATIONSELECTEDTEXT, ZANNOTATIONUUID
       FROM ZAEANNOTATION
       WHERE COALESCE(ZANNOTATIONDELETED, 0) = 0 AND ZANNOTATIONTYPE IN (2, 3)
-      ORDER BY ZANNOTATIONTYPE, ZANNOTATIONASSETID, ZANNOTATIONCREATIONDATE`).all() as unknown as Row[]
+      ORDER BY ZANNOTATIONTYPE, ZANNOTATIONASSETID, ZANNOTATIONCREATIONDATE`)
+      .all() as unknown as Row[]
     const out: AppleAnnotation[] = []
     for (const r of rows) {
       const type = r.ZANNOTATIONTYPE === 2 ? 'highlight' : 'location'
@@ -51,9 +53,15 @@ export function readAppleAnnotations(dbPath: string): AppleAnnotation[] {
       if (!r.ZANNOTATIONUUID || !r.ZANNOTATIONASSETID || !r.ZANNOTATIONLOCATION) continue
       if (type === 'highlight' && !text) continue
       out.push({
-        uuid: r.ZANNOTATIONUUID, assetId: r.ZANNOTATIONASSETID, type, cfi: r.ZANNOTATIONLOCATION, text,
-        note: r.ZANNOTATIONNOTE?.trim() || null, style: r.ZANNOTATIONSTYLE ?? 0,
-        createdAt: toMs(r.ZANNOTATIONCREATIONDATE), updatedAt: toMs(r.ZANNOTATIONMODIFICATIONDATE),
+        uuid: r.ZANNOTATIONUUID,
+        assetId: r.ZANNOTATIONASSETID,
+        type,
+        cfi: r.ZANNOTATIONLOCATION,
+        text,
+        note: r.ZANNOTATIONNOTE?.trim() || null,
+        style: r.ZANNOTATIONSTYLE ?? 0,
+        createdAt: toMs(r.ZANNOTATIONCREATIONDATE),
+        updatedAt: toMs(r.ZANNOTATIONMODIFICATIONDATE),
       })
     }
     return out

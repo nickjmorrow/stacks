@@ -8,18 +8,48 @@ import { applySync } from './sync.ts'
 const DAY = 24 * 60 * 60 * 1000
 const T0 = Date.UTC(2026, 9, 20, 15) // 11:00 in New York
 
-const pos = (over: Partial<Position> = {}): Position =>
-  ({ bookId: 'b1', device: 'iphone', locator: { href: 'c1.xhtml' }, progression: 0.43, updatedAt: T0, ...over })
+const pos = (over: Partial<Position> = {}): Position => ({
+  bookId: 'b1',
+  device: 'iphone',
+  locator: { href: 'c1.xhtml' },
+  progression: 0.43,
+  updatedAt: T0,
+  ...over,
+})
 const ses: Session = {
-  sessionId: 's1', bookId: 'b1', device: 'iphone', startedAt: T0 - 60_000, endedAt: T0,
-  activeSeconds: 60, startProgression: 0.4, endProgression: 0.43, pagesTurned: 3,
+  sessionId: 's1',
+  bookId: 'b1',
+  device: 'iphone',
+  startedAt: T0 - 60_000,
+  endedAt: T0,
+  activeSeconds: 60,
+  startProgression: 0.4,
+  endProgression: 0.43,
+  pagesTurned: 3,
 }
 const ann: Annotation = {
-  annotationId: 'a1', bookId: 'b1', kind: 'highlight', color: 'yellow', locator: { href: 'c1.xhtml' }, text: 'x', note: null,
-  createdAt: T0, updatedAt: T0, deletedAt: null, device: 'iphone', source: 'stacks',
+  annotationId: 'a1',
+  bookId: 'b1',
+  kind: 'highlight',
+  color: 'yellow',
+  locator: { href: 'c1.xhtml' },
+  text: 'x',
+  note: null,
+  createdAt: T0,
+  updatedAt: T0,
+  deletedAt: null,
+  device: 'iphone',
+  source: 'stacks',
 }
-const req = (over: Partial<SyncRequest> = {}): SyncRequest =>
-  ({ device: 'iphone', since: 0, positions: [], sessions: [], annotations: [], closing: 'b1', ...over })
+const req = (over: Partial<SyncRequest> = {}): SyncRequest => ({
+  device: 'iphone',
+  since: 0,
+  positions: [],
+  sessions: [],
+  annotations: [],
+  closing: 'b1',
+  ...over,
+})
 
 let store: Store
 let g: FakeGrimoire

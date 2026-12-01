@@ -5,7 +5,9 @@ import { Store } from './store.ts'
 import { bookRow } from './testRows.ts'
 
 let store: Store
-beforeEach(() => { store = new Store(':memory:') })
+beforeEach(() => {
+  store = new Store(':memory:')
+})
 afterEach(() => store.close())
 
 test('insert then getBook round-trips every field', () => {
@@ -43,7 +45,12 @@ test('updateBook changes only the given fields and raises the cursor', () => {
 test('listBooks lists every book', () => {
   store.insertBook(bookRow())
   store.insertBook(bookRow({ bookId: 'b2', pageId: 'p2', fileSha256: 'sha2' }))
-  expect(store.listBooks().map((b) => b.bookId).sort()).toEqual(['b1', 'b2'])
+  expect(
+    store
+      .listBooks()
+      .map((b) => b.bookId)
+      .sort(),
+  ).toEqual(['b1', 'b2'])
 })
 
 test('a file-backed store survives close and reopen', () => {

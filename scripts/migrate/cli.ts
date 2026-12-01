@@ -14,7 +14,10 @@ import { applyBooks } from './apply.ts'
 import { parseBooksPage, type Block } from './booksPage.ts'
 
 const repoRoot = resolve(import.meta.dirname, '../..')
-const flag = (args: string[], name: string) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined }
+const flag = (args: string[], name: string) => {
+  const i = args.indexOf(name)
+  return i >= 0 ? args[i + 1] : undefined
+}
 const load = (file: string) => (JSON.parse(readFileSync(file, 'utf8')) as { blocks: Block[] }).blocks
 
 async function main(args: string[]): Promise<number> {
@@ -27,22 +30,34 @@ async function main(args: string[]): Promise<number> {
   }
   const from = flag(args, '--from')
   const { books, skipped } = parseBooksPage(load(resolve(from ?? join(import.meta.dirname, 'fixtures/books.json'))))
-  const byStatus = Object.entries(Object.groupBy(books, (b) => b.fields.status ?? '?')).map(([k, v]) => `${k} ${v!.length}`).join(', ')
+  const byStatus = Object.entries(Object.groupBy(books, (b) => b.fields.status ?? '?'))
+    .map(([k, v]) => `${k} ${v!.length}`)
+    .join(', ')
   console.log(`${books.length} books (${byStatus}), ${skipped.length} lines skipped`)
 
   if (args.includes('--apply')) {
-    if (!from) { console.error('--apply needs --from <file> from a fresh --snapshot'); return 1 }
+    if (!from) {
+      console.error('--apply needs --from <file> from a fresh --snapshot')
+      return 1
+    }
     const graph = useGraph()
-    if (!(await confirm(`Write ${books.length} book pages to ${graph} as author claude?`))) { console.log('Nothing written.'); return 1 }
+    if (!(await confirm(`Write ${books.length} book pages to ${graph} as author claude?`))) {
+      console.log('Nothing written.')
+      return 1
+    }
     const counts = await applyBooks(books, new Grimoire({ author: 'claude' }))
     console.log(`done: ${counts.written} books, ${counts.notes} notes, ${counts.failed.length} failed`)
     for (const f of counts.failed) console.log(`  failed: ${f.name}: ${f.error}`)
     return counts.failed.length ? 1 : 0
   }
-  if (!args.includes('--dry-run')) { console.error('usage: pnpm migrate --snapshot <file> | --dry-run [--from <file>] | --apply --from <file>'); return 1 }
+  if (!args.includes('--dry-run')) {
+    console.error('usage: pnpm migrate --snapshot <file> | --dry-run [--from <file>] | --apply --from <file>')
+    return 1
+  }
 
   let report = `# Books migration (dry run)\n\n${books.length} books (${byStatus}).\n\n| Page | Status | Author | Rec | Notes | From |\n|---|---|---|---|---|---|\n`
-  for (const b of books) report += `| ${b.pageTitle} | ${b.fields.status} | ${b.fields.author ?? ''} | ${b.fields.rec ?? ''} | ${b.notes.length} | ${b.sources[0]} |\n`
+  for (const b of books)
+    report += `| ${b.pageTitle} | ${b.fields.status} | ${b.fields.author ?? ''} | ${b.fields.rec ?? ''} | ${b.notes.length} | ${b.sources[0]} |\n`
   report += `\n## Skipped\n\n${skipped.map((s) => `- ${s.text} (${s.reason})`).join('\n') || 'None.'}\n`
   if (from) {
     useGraph()
@@ -54,4 +69,12 @@ async function main(args: string[]): Promise<number> {
   return 0
 }
 
-main(process.argv.slice(2)).then((c) => { process.exitCode = c }, (e) => { console.error(e instanceof Error ? e.message : e); process.exitCode = 1 })
+main(process.argv.slice(2)).then(
+  (c) => {
+    process.exitCode = c
+  },
+  (e) => {
+    console.error(e instanceof Error ? e.message : e)
+    process.exitCode = 1
+  },
+)

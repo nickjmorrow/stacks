@@ -55,10 +55,15 @@ const timers = [
     const r = await scanInbox(files)
     return r.added || r.failed ? `${r.added} added, ${r.failed} failed` : null
   }),
-  every(5 * MINUTE, 'lookups', async () => {
-    const r = await enricher.runOnce()
-    return r.done || r.needsLook || r.failed ? `${r.done} done, ${r.needsLook} need a look, ${r.failed} failed` : null
-  }, 10_000),
+  every(
+    5 * MINUTE,
+    'lookups',
+    async () => {
+      const r = await enricher.runOnce()
+      return r.done || r.needsLook || r.failed ? `${r.done} done, ${r.needsLook} need a look, ${r.failed} failed` : null
+    },
+    10_000,
+  ),
   every(MINUTE, 'grimoire retries', async () => {
     const n = await editor.retryOutbox()
     return n ? `${n} written` : null

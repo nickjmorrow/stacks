@@ -26,8 +26,7 @@ afterEach(() => {
   rmSync(home, { recursive: true, force: true })
 })
 
-const epub = (opts: Parameters<typeof makeEpubFolder>[1] = {}) =>
-  zipEpubFolder(makeEpubFolder(join(home, `src-${Math.random()}.epub`), opts))
+const epub = (opts: Parameters<typeof makeEpubFolder>[1] = {}) => zipEpubFolder(makeEpubFolder(join(home, `src-${Math.random()}.epub`), opts))
 
 test('adds an EPUB, creates its page and saves the cover', async () => {
   const bytes = epub({ title: 'Dune', author: 'Frank Herbert', isbn: '9780441013593', cover: true })
@@ -57,8 +56,9 @@ test('finds the page by appleBooksId', async () => {
 })
 
 test('createPage false with no page found throws NoPageError and adds nothing', async () => {
-  await expect(addFile(deps, { bytes: epub({ title: 'Dune' }), originalName: 'x.epub', appleBooksId: 'AB0', createPage: false }))
-    .rejects.toBeInstanceOf(NoPageError)
+  await expect(addFile(deps, { bytes: epub({ title: 'Dune' }), originalName: 'x.epub', appleBooksId: 'AB0', createPage: false })).rejects.toBeInstanceOf(
+    NoPageError,
+  )
   expect(store.listBooks()).toEqual([])
 })
 
@@ -83,8 +83,7 @@ test('a clash with another type uses "Name (book)"', async () => {
 })
 
 test('an unknown file type is refused', async () => {
-  await expect(addFile(deps, { bytes: new TextEncoder().encode('just text'), originalName: 'notes.txt' }))
-    .rejects.toBeInstanceOf(UnsupportedFileError)
+  await expect(addFile(deps, { bytes: new TextEncoder().encode('just text'), originalName: 'notes.txt' })).rejects.toBeInstanceOf(UnsupportedFileError)
 })
 
 test('an Open Library cover is used when the EPUB has none', async () => {
@@ -118,7 +117,8 @@ test('two uploads of the same bytes at once add one book and one file', async ()
 
 test('a second file for a book that already has one is refused and leaves no file', async () => {
   await addFile(deps, { bytes: epub({ title: 'Dune', author: 'Frank Herbert' }), originalName: 'Dune.epub' })
-  await expect(addFile(deps, { bytes: epub({ title: 'Dune', author: 'Frank Herbert', chapters: 3 }), originalName: 'Dune 2.epub' }))
-    .rejects.toBeInstanceOf(PageTakenError)
+  await expect(addFile(deps, { bytes: epub({ title: 'Dune', author: 'Frank Herbert', chapters: 3 }), originalName: 'Dune 2.epub' })).rejects.toBeInstanceOf(
+    PageTakenError,
+  )
   expect(readdirSync(join(home, 'files'))).toHaveLength(1)
 })

@@ -76,16 +76,30 @@ describe('parseProps', () => {
 
 describe('legacy forms', () => {
   test.each([
-    ['to-play', 'want'], ['TODO', 'want'], ['installed', 'want'], ['To Read', 'want'], [undefined, 'want'], ['weird', 'want'],
-    ['doing', 'doing'], ['Reading', 'doing'], ['playing', 'doing'],
-    ['played', 'done'], ['DONE', 'done'], ['watched', 'done'], ['read', 'done'],
+    ['to-play', 'want'],
+    ['TODO', 'want'],
+    ['installed', 'want'],
+    ['To Read', 'want'],
+    [undefined, 'want'],
+    ['weird', 'want'],
+    ['doing', 'doing'],
+    ['Reading', 'doing'],
+    ['playing', 'doing'],
+    ['played', 'done'],
+    ['DONE', 'done'],
+    ['watched', 'done'],
+    ['read', 'done'],
     ['dropped', 'dropped'],
   ] as const)('status %s → %s', (raw, expected) => {
     expect(normalizeStatus(raw)).toBe(expected)
   })
 
   test.each([
-    ['5', 5], ['5/5', 5], ['4.0', 4], ['3/5', 3], [' 2 ', 2],
+    ['5', 5],
+    ['5/5', 5],
+    ['4.0', 4],
+    ['3/5', 3],
+    [' 2 ', 2],
   ] as const)('rating %s → %s', (raw, expected) => {
     expect(normalizeRating(raw)).toBe(expected)
   })
@@ -121,8 +135,7 @@ describe('tagLine', () => {
 
 describe('parseTagLine', () => {
   test('reads [[links]], #tags and #[[multi word]] tags', () => {
-    expect(parseTagLine('[[media]], #Anime, #[[Slow Burn]], [[Read with Alice]]'))
-      .toEqual(['media', 'Anime', 'Slow Burn', 'Read with Alice'])
+    expect(parseTagLine('[[media]], #Anime, #[[Slow Burn]], [[Read with Alice]]')).toEqual(['media', 'Anime', 'Slow Burn', 'Read with Alice'])
   })
   test('empty', () => {
     expect(parseTagLine('')).toEqual([])

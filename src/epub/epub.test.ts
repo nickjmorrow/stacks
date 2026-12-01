@@ -8,7 +8,9 @@ import { readEpubMetadata } from './metadata.ts'
 import { readZipEntry, zipEpubFolder } from './zip.ts'
 
 let dir: string
-beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'stacks-epub-')) })
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), 'stacks-epub-'))
+})
 afterEach(() => rmSync(dir, { recursive: true, force: true }))
 
 describe('zipEpubFolder', () => {

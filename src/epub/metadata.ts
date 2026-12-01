@@ -55,7 +55,11 @@ function read(bytes: Uint8Array): EpubMetadata {
   const md = pkg?.metadata as Node | undefined
   if (!md) return { authors: [] }
 
-  const out: EpubMetadata = { authors: list(md.creator).map(text).filter((s): s is string => !!s) }
+  const out: EpubMetadata = {
+    authors: list(md.creator)
+      .map(text)
+      .filter((s): s is string => !!s),
+  }
   const title = text(list(md.title)[0])
   if (title) out.title = title
   for (const id of list(md.identifier)) {
@@ -73,7 +77,11 @@ function read(bytes: Uint8Array): EpubMetadata {
   const items = list((pkg?.manifest as Node | undefined)?.item)
   const metaCoverId = list(md.meta).find((m) => m['@name'] === 'cover')?.['@content']
   const coverItem =
-    items.find((i) => String(i['@properties'] ?? '').split(/\s+/).includes('cover-image')) ??
+    items.find((i) =>
+      String(i['@properties'] ?? '')
+        .split(/\s+/)
+        .includes('cover-image'),
+    ) ??
     items.find((i) => typeof metaCoverId === 'string' && i['@id'] === metaCoverId) ??
     items.find((i) => String(i['@media-type'] ?? '').startsWith('image/') && /cover/i.test(`${i['@id']} ${i['@href']}`))
   if (coverItem && typeof coverItem['@href'] === 'string') {

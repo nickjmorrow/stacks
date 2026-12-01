@@ -20,6 +20,10 @@ test('defaults, with ~ expanded', () => {
 })
 
 test('settings from the environment', () => {
-  expect(serverConfig({ GRIMOIRE_GRAPH: '/g', PORT: '9000', STACKS_HOME: '/books', STACKS_DB: '/db/s.db' }))
-    .toEqual({ port: 9000, graph: '/g', home: '/books', db: '/db/s.db' })
+  expect(serverConfig({ GRIMOIRE_GRAPH: '/g', PORT: '9000', STACKS_HOME: '/books', STACKS_DB: '/db/s.db' })).toEqual({
+    port: 9000,
+    graph: '/g',
+    home: '/books',
+    db: '/db/s.db',
+  })
 })

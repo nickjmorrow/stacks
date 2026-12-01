@@ -6,7 +6,12 @@ import { join } from 'node:path'
 
 const DEFAULT_PORT = 8782
 
-export interface ServerConfig { port: number; graph: string; home: string; db: string }
+export interface ServerConfig {
+  port: number
+  graph: string
+  home: string
+  db: string
+}
 
 function expand(p: string): string {
   return p === '~' ? homedir() : p.startsWith('~/') ? join(homedir(), p.slice(2)) : p

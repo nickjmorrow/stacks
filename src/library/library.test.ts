@@ -5,7 +5,9 @@ import { FakeGrimoire, title } from './fakeGrimoire.ts'
 import { listLibrary } from './library.ts'
 
 let store: Store
-beforeEach(() => { store = new Store(':memory:') })
+beforeEach(() => {
+  store = new Store(':memory:')
+})
 afterEach(() => store.close())
 
 test('listLibrary lists only books that have a store row and a book page', async () => {
@@ -17,9 +19,20 @@ test('listLibrary lists only books that have a store row and a book page', async
   const lib = await listLibrary(g, store)
   expect(lib.books).toHaveLength(1)
   expect(lib.books[0]).toMatchObject({
-    bookId: 'b1', pageId: 'p1', pageTitle: 'Dune (1965)', author: 'Frank Herbert', year: 1965, format: 'epub',
-    fileSize: 1234, fileSha256: 'sha1', coverUrl: '/api/books/b1/cover', isbn: '9780441013593', lookupState: 'pending',
-    lastReadAt: null, pendingEdit: false, appleBooksId: 'AB1',
+    bookId: 'b1',
+    pageId: 'p1',
+    pageTitle: 'Dune (1965)',
+    author: 'Frank Herbert',
+    year: 1965,
+    format: 'epub',
+    fileSize: 1234,
+    fileSha256: 'sha1',
+    coverUrl: '/api/books/b1/cover',
+    isbn: '9780441013593',
+    lookupState: 'pending',
+    lastReadAt: null,
+    pendingEdit: false,
+    appleBooksId: 'AB1',
   })
   expect(lib.cursor).toBe(store.currentCursor())
 })

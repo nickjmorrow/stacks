@@ -24,7 +24,10 @@ function isAbbreviation(text: string, dot: number): boolean {
 
 /** First sentence of a work description; drops a trailing "([source][1])" note. Doesn't cut at "Mr." or "J. R. R.". */
 export function firstSentence(raw: string): string {
-  const text = raw.replace(/\s*\(\[[^\]]*\]\[\d+\]\)/g, '').replace(/\r?\n+/g, ' ').trim()
+  const text = raw
+    .replace(/\s*\(\[[^\]]*\]\[\d+\]\)/g, '')
+    .replace(/\r?\n+/g, ' ')
+    .trim()
   const re = /[.!?](?=\s|$)/g
   for (let m = re.exec(text); m; m = re.exec(text)) {
     if (m[0] === '.' && isAbbreviation(text, m.index)) continue

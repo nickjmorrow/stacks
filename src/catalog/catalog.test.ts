@@ -36,7 +36,10 @@ test('tags are saved in order, counted, and keep their groups', async () => {
   await catalog.setTags(b.pageId, ['scifi'])
   await catalog.setTagGroup('scifi', 'Style')
   expect((await catalog.getTitle(a.pageId))?.tags).toEqual(['scifi', 'cozy'])
-  expect(await catalog.listTags()).toEqual([{ title: 'cozy', count: 1 }, { title: 'scifi', group: 'Style', count: 2 }])
+  expect(await catalog.listTags()).toEqual([
+    { title: 'cozy', count: 1 },
+    { title: 'scifi', group: 'Style', count: 2 },
+  ])
 })
 
 test('editing an unknown page is a not-found error', async () => {

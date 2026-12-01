@@ -39,15 +39,27 @@ export function toSyncRecords(
         locator = { href: '', type: 'application/xhtml+xml', locations: {}, text: { highlight: r.text } }
       }
       annotations.push({
-        annotationId: id, bookId: book.bookId, kind: r.note ? 'note' : 'highlight', color: COLOR_BY_STYLE[r.style] ?? 'yellow',
-        locator, text: r.text ?? '', note: r.note, createdAt: r.createdAt, updatedAt: Math.max(r.updatedAt, r.createdAt),
-        deletedAt: null, device: DEVICE, source: 'apple-books',
+        annotationId: id,
+        bookId: book.bookId,
+        kind: r.note ? 'note' : 'highlight',
+        color: COLOR_BY_STYLE[r.style] ?? 'yellow',
+        locator,
+        text: r.text ?? '',
+        note: r.note,
+        createdAt: r.createdAt,
+        updatedAt: Math.max(r.updatedAt, r.createdAt),
+        deletedAt: null,
+        device: DEVICE,
+        source: 'apple-books',
       })
     } else if (book.inProgress) {
       const href = cfiHref(r.cfi, book.spine)
       if (!href) continue
       positions.push({
-        bookId: book.bookId, device: DEVICE, progression: book.progress, updatedAt: r.updatedAt,
+        bookId: book.bookId,
+        device: DEVICE,
+        progression: book.progress,
+        updatedAt: r.updatedAt,
         locator: { href, type: 'application/xhtml+xml', locations: { totalProgression: book.progress } },
       })
     }
