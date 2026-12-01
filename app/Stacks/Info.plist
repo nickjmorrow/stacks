@@ -71,6 +71,8 @@
 		<key>NSAllowsArbitraryLoads</key>
 		<true/>
 	</dict>
+	<key>StacksMacAppGroup</key>
+	<string>$(TeamIdentifierPrefix)com.nicholai.stacks</string>
 	<key>StacksServerURL</key>
 	<string>$(STACKS_SERVER_URL)</string>
 	<key>UIAppFonts</key>

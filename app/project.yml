@@ -7,7 +7,8 @@ options:
   createIntermediateGroups: true
 settings:
   base:
-    DEVELOPMENT_TEAM: ZXYW4ZP89B
+    # Your Apple developer team ID, injected from .env at project generation (see generate-project.sh).
+    DEVELOPMENT_TEAM: ${DEVELOPMENT_TEAM}
     CODE_SIGN_STYLE: Automatic
     SWIFT_VERSION: "6.0"
     MARKETING_VERSION: "1.0"
@@ -46,6 +47,8 @@ targets:
       path: Stacks/Info.plist
       properties:
         StacksServerURL: $(STACKS_SERVER_URL)
+        # The Mac build's team-prefixed app group, read by StacksKit/AppGroup.swift.
+        StacksMacAppGroup: $(TeamIdentifierPrefix)com.nicholai.stacks
         # The app only talks to its own self-hosted server. A Mac with Tailscale DNS off reaches it by tailnet IP
         # over plain HTTP; tailnet traffic is encrypted by WireGuard.
         NSAppTransportSecurity:
@@ -103,6 +106,7 @@ targets:
     info:
       path: StacksShare/Info.plist
       properties:
+        StacksMacAppGroup: $(TeamIdentifierPrefix)com.nicholai.stacks
         NSExtension:
           NSExtensionPointIdentifier: com.apple.share-services
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController

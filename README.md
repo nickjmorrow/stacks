@@ -68,7 +68,7 @@ cd app
 open Stacks.xcodeproj    # run the Stacks scheme on a simulator, a device or "My Mac (Mac Catalyst)"
 ```
 
-The project's signing team (`DEVELOPMENT_TEAM` in `app/project.yml`) and app-group IDs are the author's; change them to your own team to sign a build.
+To sign a build, set `DEVELOPMENT_TEAM` (your Apple team ID) in `.env`; `app/generate-project.sh` passes it to the project. The bundle and app-group IDs (`com.nicholai.*`) are the author's; change them to your own in `app/project.yml`, the entitlements and `StacksKit/AppGroup.swift`.
 
 ### Deploy to a Mac server
 
