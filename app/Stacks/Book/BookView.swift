@@ -13,12 +13,15 @@ struct BookView: View {
     @State private var editingTags = false
     /// Set when a highlight in the list is tapped: the reader opens there.
     @State private var startAt: StacksKit.JSONValue?
+    /// The reader opens out of the cover and closes back into it.
+    @Namespace private var readerZoom
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.l) {
                 HStack(alignment: .top, spacing: Space.l) {
                     CoverView(book: book, url: model.coverURL(book), width: 120)
+                        .matchedTransitionSource(id: book.bookId, in: readerZoom)
                     VStack(alignment: .leading, spacing: Space.s) {
                         Text(book.name)
                             .titleFace(.title2)
@@ -96,7 +99,10 @@ struct BookView: View {
         // library; while reading, the reader's own "Back to book" is the way out.
         .toolbar(reading ? .hidden : .automatic, for: .navigationBar)
         // Presented content gets the model passed in: on Mac the reader's cover didn't inherit it and crashed.
-        .fullScreenCover(isPresented: $reading) { ReaderScreen(book: book, startAt: startAt).environment(model) }
+        .fullScreenCover(isPresented: $reading) { ReaderScreen(book: book, startAt: startAt)
+                .environment(model)
+                .navigationTransition(.zoom(sourceID: book.bookId, in: readerZoom))
+        }
         .sheet(isPresented: $editingTags) { TagPicker(book: book).environment(model).sharedTheme(.stacks) }
     }
 
