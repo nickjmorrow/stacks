@@ -25,3 +25,9 @@ docs/launch-day.md
 docs/design-notes.md
 # Local list for scripts/merge-pages (see its cli.ts)
 scripts/merge-pages/*.local.json
+
+# Local databases and build notes: never committed (the repo is public)
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+app/build-status.txt
