@@ -56,7 +56,9 @@ struct ReadingWidget: Widget {
         StaticConfiguration(kind: "StacksReading", provider: ReadingProvider()) { entry in
             // Ink, full bleed; the view draws the shared brass frame itself (see Marigold.swift).
             ReadingWidgetView(entry: entry)
-                .containerBackground(for: .widget) { ThemeExtra("plateInk").view }
+                // The background is drawn apart from the view, so it needs the theme itself: without it plateInk
+                // isn't found and SharedUI's missing-color magenta shows instead.
+                .containerBackground(for: .widget) { ThemeExtra("plateInk").view.themeOnly(.stacks) }
                 .themeOnly(.stacks)
         }
         .contentMarginsDisabled()
