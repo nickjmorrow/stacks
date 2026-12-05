@@ -31,3 +31,5 @@ scripts/merge-pages/*.local.json
 *.sqlite-shm
 *.sqlite-wal
 app/build-status.txt
+# Xcode rewrites StacksKit's lock with the whole app's packages on every build; the package pins GRDB exactly anyway
+app/StacksKit/Package.resolved
