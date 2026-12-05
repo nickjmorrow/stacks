@@ -61,6 +61,9 @@ struct ReaderScreen: View {
     @State private var offCenter = false
     /// Set by a jump until the reader reports where it landed: a jump that stays on the page offers no way back.
     @State private var jumpLanding = false
+    /// How tall the bottom bar is now, so the back offer sits above it however large the text.
+    @State private var bottomBarHeight: CGFloat = 0
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var page: Int? { here?.locations.position }
 
@@ -69,7 +72,7 @@ struct ReaderScreen: View {
 
     var body: some View {
         ZStack {
-            ThemeColor.background.view.ignoresSafeArea()
+            Color.clear.screenSurface().ignoresSafeArea()
             if let controller {
                 ReaderHost(controller: controller).ignoresSafeArea().id(ObjectIdentifier(controller))
             } else if let failure {
@@ -157,33 +160,48 @@ struct ReaderScreen: View {
 
     private var topBar: some View {
         ZStack {
-            if sizeClass != .compact {
+            if sizeClass != .compact, !typeSize.isAccessibilitySize {
                 Text(book.name).textRole(.headline).lineLimit(1).padding(.horizontal, 200)
             }
-            HStack(spacing: 0) {
-                // Names where it goes: the reader is opened from the book's page, and closing it returns there.
-                Button { dismiss() } label: {
-                    Label("Back to book", systemImage: "chevron.backward")
-                        .textRole(.callout, weight: .semibold)
-                        .frame(minHeight: Target.minimum)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(ThemeColor.accent)
-                .accessibilityHint("Closes the reader and shows the book's page")
-                Spacer(minLength: Space.s)
-                barButton("magnifyingglass", "Search in book") { showSearch = true }
-                    .keyboardShortcut("f", modifiers: .command)
-                barButton("list.bullet", "Contents") { showContents = true }
-                if book.format != .pdf {
-                    barButton("person.2", "People in this book") { showPeople = true }
-                }
-                barButton("textformat.size", "Reading settings") { showSettings = true }
+            // The wide bar names where "back" goes; when that no longer fits, it shrinks to the chevron alone.
+            ViewThatFits(in: .horizontal) {
+                topBarRow(showsLabel: true)
+                topBarRow(showsLabel: false)
             }
         }
         .padding(.horizontal, Space.l)
         .padding(.vertical, Space.xs)
         .background(.ultraThinMaterial)
+    }
+
+    private func topBarRow(showsLabel: Bool) -> some View {
+        HStack(spacing: 0) {
+            // Names where it goes: the reader is opened from the book's page, and closing it returns there.
+            Button { dismiss() } label: {
+                HStack(spacing: Space.xs) {
+                    Image(systemName: "chevron.backward").textRole(.callout, weight: .semibold)
+                    if showsLabel { Text("Back to book").textRole(.callout, weight: .medium).lineLimit(1).fixedSize() }
+                }
+                .padding(.horizontal, showsLabel ? Space.m : 0)
+                .frame(minWidth: Target.minimum, minHeight: Target.minimum - Space.s)
+                .background(ThemeColor.field, in: Capsule())
+                .overlay { Capsule().strokeBorder(ThemeColor.line, lineWidth: 1) }
+                .frame(minHeight: Target.minimum)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(ThemeColor.accent)
+            .accessibilityLabel("Back to book")
+            .accessibilityHint("Closes the reader and shows the book's page")
+            Spacer(minLength: Space.s)
+            barButton("magnifyingglass", "Search in book") { showSearch = true }
+                .keyboardShortcut("f", modifiers: .command)
+            barButton("list.bullet", "Contents") { showContents = true }
+            if book.format != .pdf {
+                barButton("person.2", "People in this book") { showPeople = true }
+            }
+            barButton("textformat.size", "Reading settings") { showSettings = true }
+        }
     }
 
     private func barButton(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
@@ -198,26 +216,47 @@ struct ReaderScreen: View {
     }
 
     private var bottomBar: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if let title = chapterTitle {
-                Text(title).textRole(.callout, weight: .semibold).lineLimit(1)
-            }
+        VStack(alignment: .leading, spacing: Space.xs) {
+            bottomRow(leading: chapterTitle.map { AnyView(Text($0).textRole(.headline).foregroundStyle(ThemeColor.text)) },
+                      trailing: pagesLeft.map { AnyView(Text($0).textRole(.secondary).foregroundStyle(ThemeColor.dim)) })
             BookScrubber(progression: progression, map: positions.isEmpty ? nil : map, dragging: $scrubbing) { scrub(to: $0) }
                 .disabled(positions.isEmpty)
-            HStack(spacing: Space.m) {
-                if let left = page.flatMap({ map?.pagesLeftInChapter(at: $0) }) {
-                    Text(BookMap.pagesLeftLabel(left)).lineLimit(1)
-                }
-                Spacer(minLength: 0)
-                Text(pageLabel).lineLimit(1)
-            }
-            .textRole(.figureSmall)
-            .foregroundStyle(ThemeColor.dim)
+            bottomRow(leading: AnyView(Text(pageLabel).textRole(.figureSmall).foregroundStyle(ThemeColor.dim)),
+                      trailing: chapterNumber.map { AnyView(Text("Chapter \($0)").textRole(.figureSmall).foregroundStyle(ThemeColor.dim)) })
         }
         .padding(.horizontal, Space.l)
         .padding(.top, Space.m)
         .padding(.bottom, Space.xs)
         .background(.ultraThinMaterial)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bottomBarHeight = $0 }
+    }
+
+    /// Two ends of a line side by side, or stacked when the text is too large to share a line.
+    private func bottomRow(leading: AnyView?, trailing: AnyView?) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: Space.m) {
+                if let leading { leading.lineLimit(1) }
+                Spacer(minLength: 0)
+                if let trailing { trailing.lineLimit(1) }
+            }
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                if let leading { leading }
+                if let trailing { trailing }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var pagesLeft: String? {
+        page.flatMap { map?.pagesLeftInChapter(at: $0) }.map(BookMap.pagesLeftLabel)
+    }
+
+    /// 1-based place of the current chapter in the book's map, when the page is known. Left out when the chapter's
+    /// own title already says it ("Chapter 2").
+    private var chapterNumber: Int? {
+        guard let page, let map, let i = map.chapterIndex(at: page) else { return nil }
+        if chapterTitle?.localizedCaseInsensitiveContains("Chapter \(i + 1)") == true { return nil }
+        return i + 1
     }
 
     private var chapterTitle: String? {
@@ -242,7 +281,7 @@ struct ReaderScreen: View {
                 .padding(.horizontal, Space.l)
                 .padding(.vertical, Space.xs)
                 .frame(maxWidth: .infinity)
-                .background(ThemeColor.background)
+                .screenSurface()
                 .accessibilityHidden(true)
         }
     }
@@ -263,7 +302,7 @@ struct ReaderScreen: View {
                 .enters(from: .bottom)
             }
         }
-        .padding(.bottom, chrome ? Target.minimum * 2 + Space.l : Space.xl)
+        .padding(.bottom, chrome ? bottomBarHeight + Space.s : Space.xl)
         .animate(Motion.standard, value: jumps.offer)
         .animate(Motion.standard, value: offCenter)
     }
@@ -286,7 +325,8 @@ struct ReaderScreen: View {
             .background(ThemeColor.raised, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
             .foregroundStyle(ThemeColor.text)
             .padding(Space.l)
-            .padding(.bottom, Target.minimum)
+            // Above the bottom bar when the controls show, so it never covers the chapter line.
+            .padding(.bottom, chrome ? bottomBarHeight : Target.minimum)
         }
     }
 

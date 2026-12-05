@@ -149,7 +149,7 @@ private struct ReadingBand: View {
                     Text(author).textRole(.secondary).foregroundStyle(ThemeColor.dim)
                 }
                 Spacer(minLength: Space.s)
-                if let p = progress(book) {
+                if let p = model.progress(book) {
                     ReadProgress(value: p)
                 }
             }
@@ -158,11 +158,6 @@ private struct ReadingBand: View {
         }
         .frame(height: 168)
         .contentShape(Rectangle())
-    }
-
-    /// The furthest-recent position on any device, 0 to 1.
-    private func progress(_ book: LibraryBook) -> Double? {
-        model.positions(book).max { $0.updatedAt < $1.updatedAt }?.progression
     }
 }
 

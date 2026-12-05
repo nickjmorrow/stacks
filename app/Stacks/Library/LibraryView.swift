@@ -1,4 +1,4 @@
-// The library: Reading Now, filters, and the table. The open book is pushed over it.
+// The library: filters over the shelves (phone), the cover wall or the table. The open book is pushed over it.
 
 import SharedUI
 import StacksKit
@@ -67,7 +67,7 @@ struct LibraryView: View {
         } else {
             VStack(spacing: 0) {
                 header
-                if showsWall { CoverWall() } else { BookTable() }
+                if showsWall { CoverWall() } else if sizeClass == .compact { ShelfList() } else { BookTable() }
             }
         }
     }
@@ -88,23 +88,12 @@ struct LibraryView: View {
     private var listHeader: some View {
         VStack(alignment: .leading, spacing: Space.m) {
             SyncLine()
-            if !model.filter.isActive && !model.readingNow.isEmpty {
-                SectionLabel("Reading now").padding(.horizontal, Space.l)
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: Space.m) {
-                        ForEach(model.readingNow) { book in
-                            Button { model.selected = book.bookId } label: {
-                                CoverView(book: book, url: model.coverURL(book), width: 84)
-                            }
-                            .buttonStyle(.pressable)
-                            .accessibilityLabel(book.name)
-                        }
-                    }
-                    .padding(.horizontal, Space.l)
-                }
-            }
             FilterBar()
-            Text("\(model.shown.count) books").textRole(.figureSmall).foregroundStyle(ThemeColor.dim).padding(.horizontal, Space.l)
+            // The phone's shelves carry their own counts; the table shows how many match.
+            if sizeClass != .compact {
+                Text("\(model.shown.count) books").textRole(.figureSmall).foregroundStyle(ThemeColor.dim)
+                    .padding(.horizontal, Space.l)
+            }
         }
         .padding(.vertical, Space.s)
     }

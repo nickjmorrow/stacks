@@ -28,18 +28,32 @@ struct AnnotationsList: View {
         }
     }
 
+    /// A card edged in the highlight's colour: the quote in the title face, then the note and page in dim small text.
     private func row(_ a: Annotation) -> some View {
-        HStack(alignment: .top, spacing: Space.m) {
-            RoundedRectangle(cornerRadius: Radius.xxs, style: .continuous)
-                .fill(a.color.extra)
-                .frame(width: Space.xs)
-            VStack(alignment: .leading, spacing: Space.xs) {
-                Text(a.text).titleFace(.callout, bold: false).foregroundStyle(ThemeColor.text)
-                if let note = a.note { Text(note).textRole(.callout).foregroundStyle(ThemeColor.dim) }
-                if !a.isPlaced { Text("Not placed in the book (its place didn't come over from Apple Books)").textRole(.caption).foregroundStyle(ThemeColor.dim) }
+        VStack(alignment: .leading, spacing: Space.s) {
+            Text(a.text).titleFace(.body, bold: false).foregroundStyle(ThemeColor.text)
+                .multilineTextAlignment(.leading)
+            if a.note != nil || page(a) != nil {
+                HStack(alignment: .firstTextBaseline, spacing: Space.m) {
+                    if let note = a.note { Text("Note: \(note)").multilineTextAlignment(.leading) }
+                    Spacer(minLength: 0)
+                    if let page = page(a) { Text("p. \(page)").fixedSize() }
+                }
+                .textRole(.caption)
+                .foregroundStyle(ThemeColor.dim)
             }
-            Spacer(minLength: 0)
+            if !a.isPlaced {
+                Text("Not placed in the book (its place didn't come over from Apple Books)")
+                    .textRole(.caption).foregroundStyle(ThemeColor.dim).multilineTextAlignment(.leading)
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardSurface(.compact, edge: a.color.extra)
         .contentShape(Rectangle())
+    }
+
+    /// The page the highlight sits on, when the book's locator carries one.
+    private func page(_ a: Annotation) -> Int? {
+        a.locator["locations"]?["position"]?.numberValue.map { Int($0) }
     }
 }

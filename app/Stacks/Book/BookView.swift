@@ -8,6 +8,7 @@ import SwiftUI
 struct BookView: View {
     @Environment(AppModel.self) private var model
     let book: LibraryBook
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var reading = false
     @State private var rec = ""
     @State private var editingTags = false
@@ -19,48 +20,14 @@ struct BookView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.l) {
-                HStack(alignment: .top, spacing: Space.l) {
-                    CoverView(book: book, url: model.coverURL(book), width: 120)
-                        .matchedTransitionSource(id: book.bookId, in: readerZoom)
-                    VStack(alignment: .leading, spacing: Space.s) {
-                        Text(book.name)
-                            .titleFace(.title2)
-                            .foregroundStyle(ThemeColor.text)
-                        Text(byline(book)).textRole(.body).foregroundStyle(ThemeColor.dim)
-                        if let genre = book.genre, !genre.isEmpty {
-                            Text(genre.joined(separator: ", ")).textRole(.secondary).foregroundStyle(ThemeColor.dim)
-                        }
-                        if let progress = book.progress { Text(progress).textRole(.figureSecondary).foregroundStyle(ThemeColor.dim) }
-                    }
-                }
-                if let summary = book.summary {
-                    Text(summary).titleFace(.body, bold: false).foregroundStyle(ThemeColor.text)
-                }
+                header
 
                 readButton
 
                 SegmentedPill("Status", selection: Binding(get: { book.status }, set: { model.setStatus(book, $0) }),
                               options: BookStatus.allCases) { $0.label }
 
-                HStack(spacing: Space.s) {
-                    ForEach(1...5, id: \.self) { i in
-                        Button {
-                            model.setRating(book, book.rating == i ? nil : i)
-                        } label: {
-                            Image(systemName: i <= (book.rating ?? 0) ? "star.fill" : "star")
-                                .font(.title2)
-                                .foregroundStyle(i <= (book.rating ?? 0) ? ThemeColor.accent : ThemeColor.faint)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("\(i) stars")
-                    }
-                    if let finished = book.finished {
-                        Spacer()
-                        Text("Finished \(finished)").textRole(.secondary).foregroundStyle(ThemeColor.dim)
-                    }
-                }
-
-                tagsSection
+                ratingAndTags
 
                 LabeledContent("Recommended by") {
                     TextField("Who told you about it", text: $rec)
@@ -135,29 +102,145 @@ struct BookView: View {
             startAt = nil
             reading = true
         } label: {
-            Label(local == nil ? "Downloading…" : "Read", systemImage: "book")
+            Label(local == nil ? "Downloading…" : readLabel, systemImage: "book")
         }
         .buttonStyle(.primary)
         .disabled(local == nil)
     }
 
-    private var tagsSection: some View {
-        VStack(alignment: .leading, spacing: Space.s) {
-            HStack {
-                SectionLabel("Tags")
-                Spacer()
-                Button("Edit") { editingTags = true }.textRole(.secondary)
+    /// How far into the book, from the furthest-recent position on any device: 1 to 99, else nil.
+    private var percentRead: Int? {
+        guard let p = model.positions(book).max(by: { $0.updatedAt < $1.updatedAt })?.progression else { return nil }
+        let percent = Int((p * 100).rounded())
+        return (1..<100).contains(percent) ? percent : nil
+    }
+
+    private var readLabel: String { percentRead.map { "Read · \($0)%" } ?? "Read" }
+
+    /// Cover on the left; title, byline and the one-line summary beside it (stacked at accessibility sizes).
+    private var header: some View {
+        let cover = CoverView(book: book, url: model.coverURL(book), width: 88)
+            .matchedTransitionSource(id: book.bookId, in: readerZoom)
+        let text = VStack(alignment: .leading, spacing: Space.xs) {
+            Text(book.name)
+                .titleFace(.title2)
+                .foregroundStyle(ThemeColor.text)
+            Text(byline(book)).textRole(.secondary).foregroundStyle(ThemeColor.dim)
+            if let summary = book.summary, !summary.isEmpty {
+                Text(summary).textRole(.footnote).foregroundStyle(ThemeColor.dim).padding(.top, Space.xs)
             }
-            if book.tags.isEmpty {
-                Text("None").textRole(.body).foregroundStyle(ThemeColor.dim)
+        }
+        return Group {
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: Space.m) { cover; text }
             } else {
-                ForEach(book.tags, id: \.self) { tag in
-                    HStack {
-                        Text(model.groupOf(tag: tag)).textRole(.caption).foregroundStyle(ThemeColor.dim).frame(width: 64, alignment: .leading)
-                        Text(tag).textRole(.body).foregroundStyle(ThemeColor.text)
-                    }
+                HStack(alignment: .top, spacing: Space.m) { cover; text }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var stars: some View {
+        HStack(spacing: Space.xs) {
+            ForEach(1...5, id: \.self) { i in
+                Button {
+                    model.setRating(book, book.rating == i ? nil : i)
+                } label: {
+                    Image(systemName: i <= (book.rating ?? 0) ? "star.fill" : "star")
+                        .font(.title3)
+                        .foregroundStyle(i <= (book.rating ?? 0) ? ThemeColor.accent : ThemeColor.faint)
+                        .frame(minWidth: Target.minimum - Space.s, minHeight: Target.minimum)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(i) stars")
+            }
+        }
+    }
+
+    /// Stars at the leading edge, the book's tags as soft chips trailing, then when it was finished.
+    private var ratingAndTags: some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            Divider().overlay(ThemeColor.line)
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: Space.s) { stars; tagChips(alignment: .leading) }
+            } else {
+                HStack(alignment: .center, spacing: Space.m) {
+                    stars
+                    tagChips(alignment: .trailing)
                 }
             }
+            if let finished = book.finished {
+                Text("Finished \(finished)").textRole(.caption).foregroundStyle(ThemeColor.dim)
+            }
+            Divider().overlay(ThemeColor.line)
+        }
+    }
+
+    /// The tags, wrapping, with the way into editing them last.
+    private func tagChips(alignment: HorizontalAlignment) -> some View {
+        FlowLayout(spacing: Space.s, alignment: alignment) {
+            ForEach(book.tags, id: \.self) { tag in
+                let group = model.groupOf(tag: tag)
+                Chip(tag)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel(group.isEmpty ? tag : "\(group): \(tag)")
+            }
+            Button { editingTags = true } label: {
+                Chip(book.tags.isEmpty ? "Add tags" : "Edit", systemImage: book.tags.isEmpty ? "tag" : "pencil").outlined()
+                    .frame(minHeight: Target.minimum)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.pressable)
+            .accessibilityLabel("Edit tags")
+        }
+        .frame(maxWidth: .infinity, alignment: alignment == .trailing ? .trailing : .leading)
+    }
+}
+
+/// Lays its children out in rows that wrap, each row aligned to the leading or trailing edge.
+private struct FlowLayout: Layout {
+    var spacing: CGFloat
+    var alignment: HorizontalAlignment
+
+    private func rows(_ subviews: Subviews, width: CGFloat) -> [[Int]] {
+        var rows: [[Int]] = [[]]
+        var x: CGFloat = 0
+        for (i, sub) in subviews.enumerated() {
+            let w = sub.sizeThatFits(.unspecified).width
+            if x > 0, x + w > width { rows.append([]); x = 0 }
+            rows[rows.count - 1].append(i)
+            x += w + spacing
+        }
+        return rows
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        let width = proposal.width ?? .infinity
+        let rows = rows(subviews, width: width)
+        var height: CGFloat = 0
+        var widest: CGFloat = 0
+        for row in rows {
+            let sizes = row.map { subviews[$0].sizeThatFits(.unspecified) }
+            height += (sizes.map(\.height).max() ?? 0)
+            widest = max(widest, sizes.map(\.width).reduce(0, +) + spacing * CGFloat(max(0, row.count - 1)))
+        }
+        height += spacing * CGFloat(max(0, rows.count - 1))
+        return CGSize(width: proposal.width == nil ? widest : min(widest, width), height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        var y = bounds.minY
+        for row in rows(subviews, width: bounds.width) {
+            let sizes = row.map { subviews[$0].sizeThatFits(.unspecified) }
+            let rowHeight = sizes.map(\.height).max() ?? 0
+            let rowWidth = sizes.map(\.width).reduce(0, +) + spacing * CGFloat(max(0, row.count - 1))
+            var x = alignment == .trailing ? bounds.maxX - rowWidth : bounds.minX
+            for (k, i) in row.enumerated() {
+                subviews[i].place(at: CGPoint(x: x, y: y + (rowHeight - sizes[k].height) / 2), proposal: .unspecified)
+                x += sizes[k].width + spacing
+            }
+            y += rowHeight + spacing
         }
     }
 }
