@@ -7,6 +7,9 @@ struct StacksApp: App {
     @State private var model = AppModel()
     @Environment(\.scenePhase) private var phase
 
+    /// Where no .sharedTheme reaches (sheets drawn apart, the Mac's menus), draw Stacks rather than SharedUI's default.
+    init() { SharedTheme.appDefault = .stacks }
+
     var body: some Scene {
         WindowGroup {
             LibraryView()

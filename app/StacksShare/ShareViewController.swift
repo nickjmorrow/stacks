@@ -11,6 +11,7 @@ final class ShareViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        SharedTheme.appDefault = .stacks
         // Night, like the library.
         view.backgroundColor = SharedTheme.stacks.dark.background.platformColor
         label.textColor = SharedTheme.stacks.dark.text.platformColor
