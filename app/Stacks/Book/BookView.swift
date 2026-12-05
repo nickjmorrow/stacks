@@ -92,6 +92,9 @@ struct BookView: View {
             openRequested()
         }
         .onChange(of: model.readRequest) { openRequested() }
+        // On the Mac the window's title bar stays above the reader, and its back arrow went straight to the
+        // library; while reading, the reader's own "Back to book" is the way out.
+        .toolbar(reading ? .hidden : .automatic, for: .navigationBar)
         // Presented content gets the model passed in: on Mac the reader's cover didn't inherit it and crashed.
         .fullScreenCover(isPresented: $reading) { ReaderScreen(book: book, startAt: startAt).environment(model) }
         .sheet(isPresented: $editingTags) { TagPicker(book: book).environment(model).sharedTheme(.stacks) }

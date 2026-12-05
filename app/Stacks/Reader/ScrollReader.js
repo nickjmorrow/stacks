@@ -155,7 +155,7 @@ const stacks = (() => {
   function showAnnotations(items) {
     drawn = [];
     if (!window.CSS || !CSS.highlights) return 0;
-    CSS.highlights.clear();
+    for (const name of [...CSS.highlights.keys()]) if (name !== "stacks-search") CSS.highlights.delete(name);
     const groups = {};
     let css = "";
     for (const item of items) {
@@ -175,6 +175,20 @@ const stacks = (() => {
     }
     document.getElementById("stacks-highlights").textContent = css;
     return drawn.length;
+  }
+
+  // The search match being looked at, marked until the next search or tap.
+  function showHit(hit) {
+    if (!window.CSS || !CSS.highlights) return false;
+    CSS.highlights.delete("stacks-search");
+    if (!hit) return false;
+    const section = sections[hit.index];
+    const range = section && findRange(section, hit.before, hit.highlight, hit.after);
+    if (!range) return false;
+    CSS.highlights.set("stacks-search", new Highlight(range));
+    const style = document.getElementById("stacks-search-style") || document.head.appendChild(Object.assign(document.createElement("style"), { id: "stacks-search-style" }));
+    style.textContent = `::highlight(stacks-search) { background-color: ${hit.color}66; }`;
+    return true;
   }
 
   function selection() {
@@ -227,5 +241,5 @@ const stacks = (() => {
     post("tap", null);
   }
 
-  return { load, go, goToText, current, setTheme, showAnnotations, selection, clearSelection };
+  return { load, go, goToText, current, setTheme, showAnnotations, showHit, selection, clearSelection };
 })();

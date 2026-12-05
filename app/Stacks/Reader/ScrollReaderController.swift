@@ -16,7 +16,12 @@ final class ScrollReaderController: UIViewController, BookReader, WKNavigationDe
     var onTap: (() -> Void)?
     var onAnnotate: ((ReadiumShared.Locator, String, AnnotationKind, String?) -> Void)?
     var onAnnotationTapped: ((String) -> Void)?
+    var onOffCenter: ((Bool) -> Void)? {
+        get { center.onChange }
+        set { center.onChange = newValue }
+    }
 
+    private let center = CenterWatcher()
     private let publication: Publication
     private let chapters: [ReadiumShared.Link]
     private var settings: ReaderSettings
@@ -41,6 +46,9 @@ final class ScrollReaderController: UIViewController, BookReader, WKNavigationDe
         let config = WKWebViewConfiguration()
         config.setURLSchemeHandler(files, forURLScheme: BookFileServer.scheme)
         config.dataDetectorTypes = []
+        // iPad and Mac web views lay pages out as desktop sites (980 px wide) and shrink them to fit, which drew the
+        // book small and squeezed; the page sizes itself to the window instead.
+        config.defaultWebpagePreferences.preferredContentMode = .mobile
         webView = WKWebView(frame: .zero, configuration: config)
         super.init(nibName: nil, bundle: nil)
         let messages = WeakMessageHandler(self)
@@ -65,6 +73,9 @@ final class ScrollReaderController: UIViewController, BookReader, WKNavigationDe
         webView.frame = view.bounds
         webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.addSubview(webView)
+        // Pinch-zoom can pan the page sideways; the reading screen offers to center it again.
+        webView.scrollView.alwaysBounceHorizontal = false
+        center.watch(webView.scrollView)
         files.shell = shellHTML()
         webView.load(URLRequest(url: BookFileServer.url("app/shell.html")))
     }
@@ -154,6 +165,19 @@ final class ScrollReaderController: UIViewController, BookReader, WKNavigationDe
         let url = link.url()
         guard let index = chapterIndex(url) else { return }
         await goTo(index: index, progression: 0, fragment: url.fragment)
+    }
+
+    func recenter() { center.recenter() }
+
+    func showSearchHit(_ locator: ReadiumShared.Locator?) {
+        guard isLoaded else { return }
+        guard let locator, let index = chapterIndex(locator.href), let text = locator.text.highlight else {
+            Task { _ = try? await webView.callAsyncJavaScript("stacks.showHit(null)", contentWorld: .page) }
+            return
+        }
+        let hit: [String: Any] = ["index": index, "highlight": text, "before": locator.text.before ?? "", "after": locator.text.after ?? "",
+                                  "color": settings.look(dark: dark)[.accent].description]
+        Task { _ = try? await webView.callAsyncJavaScript("stacks.showHit(hit)", arguments: ["hit": hit], contentWorld: .page) }
     }
 
     // MARK: - going and reporting
@@ -281,13 +305,15 @@ final class ScrollReaderController: UIViewController, BookReader, WKNavigationDe
         case .accessible: "\"AccessibleDfA\", sans-serif"
         }
         var css = """
-        html { -webkit-text-size-adjust: 100%; background: \(t[.background]) !important; }
-        body { margin: 0; padding: 0; background: \(t[.background]) !important; color: \(t[.text]) !important; }
+        html { -webkit-text-size-adjust: 100%; background: \(t[.background]) !important; overflow-x: hidden; }
+        body { margin: 0; padding: 0; background: \(t[.background]) !important; color: \(t[.text]) !important; overflow-x: hidden; }
         #book { zoom: \(settings.fontSize); max-width: 38em; margin: 0 auto; box-sizing: border-box; /* zoom: text size, re-wrapped to the screen */
                 padding: max(48px, env(safe-area-inset-top)) \(Int(20 * settings.margins))px 40vh;
                 font-family: "Iowan Old Style", "Sitka Text", Palatino, serif; } /* Readium's default when the book names none */
         #book, #book * { color: \(t[.text]) !important; background-color: transparent !important; }
-        #book img, #book svg { max-width: 100%; height: auto; }
+        #book img, #book svg, #book table, #book video { max-width: 100%; height: auto; }
+        #book pre { white-space: pre-wrap; overflow-wrap: anywhere; } /* nothing wider than the column, so it stays centered */
+        #book * { max-width: 100%; }
         #book > section + section { margin-top: 3em; }
         ::selection { background: \(t[.accent])55; }
         """

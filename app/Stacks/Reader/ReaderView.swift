@@ -15,6 +15,7 @@ struct ReaderScreen: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.horizontalSizeClass) private var sizeClass
     let book: LibraryBook
     /// Open here instead of the last position (a highlight tapped in the book's list).
     var startAt: StacksKit.JSONValue?
@@ -41,6 +42,25 @@ struct ReaderScreen: View {
     @State private var skipNextLocation = false
     /// When this device last really moved in the book (ms), or the position it opened from.
     @State private var movedAt: Int64 = 0
+    /// Every page of the book (Readium's positions), for the scrubber and the chapter map.
+    @State private var positions: [ReadiumShared.Locator] = []
+    @State private var map: BookMap?
+    /// While the scrubber is dragged: where it would land, 0...1.
+    @State private var scrubbing: Double?
+    /// The way back after a jump (scrub, search, contents, another device's spot).
+    @State private var jumps = JumpHistory<ReadiumShared.Locator>()
+    /// Counts jumps, so the offer shown over the page fades only for the jump that showed it.
+    @State private var jumpCount = 0
+    /// The back offer also shows while the controls are hidden, for a while after a jump.
+    @State private var offerOverPage = false
+    @State private var showSearch = false
+    @State private var searchQuery = ""
+    @State private var searchResults: [ReadiumShared.Locator] = []
+    @State private var offCenter = false
+    /// Set by a jump until the reader reports where it landed: a jump that stays on the page offers no way back.
+    @State private var jumpLanding = false
+
+    private var page: Int? { here?.locations.position }
 
     private var look: ReaderLook { settings.look(dark: scheme == .dark) }
     private var chromeMotion: Animation { Motion.resolved(Motion.standard, reduceMotion: reduceMotion) }
@@ -55,7 +75,12 @@ struct ReaderScreen: View {
             } else {
                 ProgressView()
             }
-            if chrome { chromeOverlay }
+            if chrome {
+                chromeOverlay.transition(.opacity)
+            } else if controller != nil {
+                pageFooter.transition(.opacity)
+            }
+            floatingControls
             if let offer { offerBanner(offer) }
         }
         // The reader's own theme and appearance, whatever the app's. The preference reaches this cover only (its
@@ -86,6 +111,15 @@ struct ReaderScreen: View {
         }
         .sheet(isPresented: $showSettings) { ReaderSettingsView(settings: $settings, isPDF: book.format == .pdf).sharedTheme(.stacks) }
         .sheet(isPresented: $showContents) { contentsList.sharedTheme(.stacks) }
+        .sheet(isPresented: $showSearch) {
+            if let publication {
+                BookSearchView(publication: publication, map: map, pageOf: pageOf, query: $searchQuery, results: $searchResults) { hit in
+                    jump { await $0.go(to: hit) }
+                    controller?.showSearchHit(hit)
+                }
+                .sharedTheme(.stacks)
+            }
+        }
         .alert("Mark as read?", isPresented: $markRead) {
             Button("Mark as read") { model.setStatus(book, .done) }
             Button("Not yet", role: .cancel) {}
@@ -106,24 +140,130 @@ struct ReaderScreen: View {
     // MARK: - chrome
 
     private var chromeOverlay: some View {
-        VStack {
-            HStack(spacing: Space.l) {
-                Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Close")
-                Text(book.name).textRole(.headline).lineLimit(1).frame(maxWidth: .infinity)
-                Button { showContents = true } label: { Image(systemName: "list.bullet") }.accessibilityLabel("Contents")
-                Button { showSettings = true } label: { Image(systemName: "textformat.size") }.accessibilityLabel("Reading settings")
-            }
-            .padding(Space.l)
-            .background(.ultraThinMaterial)
+        VStack(spacing: 0) {
+            topBar
             Spacer()
-            HStack {
-                ProgressView(value: progression).tint(ThemeColor.accent)
-                Text("\(Int((progression * 100).rounded()))%").textRole(.figureSmall)
-            }
-            .padding(Space.l)
-            .background(.ultraThinMaterial)
+            bottomBar
         }
         .foregroundStyle(ThemeColor.text)
+    }
+
+    private var topBar: some View {
+        ZStack {
+            if sizeClass != .compact {
+                Text(book.name).textRole(.headline).lineLimit(1).padding(.horizontal, 200)
+            }
+            HStack(spacing: 0) {
+                // Names where it goes: the reader is opened from the book's page, and closing it returns there.
+                Button { dismiss() } label: {
+                    Label("Back to book", systemImage: "chevron.backward")
+                        .textRole(.callout, weight: .semibold)
+                        .frame(minHeight: Target.minimum)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(ThemeColor.accent)
+                .accessibilityHint("Closes the reader and shows the book's page")
+                Spacer(minLength: Space.s)
+                barButton("magnifyingglass", "Search in book") { showSearch = true }
+                    .keyboardShortcut("f", modifiers: .command)
+                barButton("list.bullet", "Contents") { showContents = true }
+                barButton("textformat.size", "Reading settings") { showSettings = true }
+            }
+        }
+        .padding(.horizontal, Space.l)
+        .padding(.vertical, Space.xs)
+        .background(.ultraThinMaterial)
+    }
+
+    private func barButton(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .textRole(.body, weight: .medium)
+                .frame(width: Target.minimum, height: Target.minimum)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+
+    private var bottomBar: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let title = chapterTitle {
+                Text(title).textRole(.callout, weight: .semibold).lineLimit(1)
+            }
+            BookScrubber(progression: progression, map: positions.isEmpty ? nil : map, dragging: $scrubbing) { scrub(to: $0) }
+                .disabled(positions.isEmpty)
+            HStack(spacing: Space.m) {
+                if let left = page.flatMap({ map?.pagesLeftInChapter(at: $0) }) {
+                    Text(BookMap.pagesLeftLabel(left)).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                Text(pageLabel).lineLimit(1)
+            }
+            .textRole(.figureSmall)
+            .foregroundStyle(ThemeColor.dim)
+        }
+        .padding(.horizontal, Space.l)
+        .padding(.top, Space.m)
+        .padding(.bottom, Space.xs)
+        .background(.ultraThinMaterial)
+    }
+
+    private var chapterTitle: String? {
+        guard let page, let map, let i = map.chapterIndex(at: page), !map.chapters[i].title.isEmpty else { return nil }
+        return map.chapters[i].title
+    }
+
+    /// "Page 45 of 230 · 20%", or just the percentage when the book has no page list.
+    private var pageLabel: String {
+        let percent = "\(Int((progression * 100).rounded()))%"
+        guard let page, let map, map.pageCount > 0 else { return percent }
+        return "Page \(page) of \(map.pageCount) · \(percent)"
+    }
+
+    /// With the controls hidden: the chapter and the pages left in it, quietly under the page.
+    private var pageFooter: some View {
+        VStack {
+            Spacer()
+            ChapterLine(map: map, page: page)
+                .textRole(.caption)
+                .foregroundStyle(ThemeColor.dim)
+                .padding(.horizontal, Space.l)
+                .padding(.vertical, Space.xs)
+                .frame(maxWidth: .infinity)
+                .background(ThemeColor.background)
+                .accessibilityHidden(true)
+        }
+    }
+
+    /// The way back after a jump, and "Center" when the page is panned sideways.
+    private var floatingControls: some View {
+        VStack(spacing: Space.s) {
+            Spacer()
+            if offCenter {
+                Button { controller?.recenter() } label: {
+                    Label("Center page", systemImage: "arrow.left.and.right")
+                        .textRole(.callout, weight: .semibold)
+                        .padding(.horizontal, Space.l)
+                        .frame(minHeight: Target.minimum)
+                        .background(ThemeColor.raised, in: Capsule())
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(ThemeColor.text)
+                .transition(.opacity)
+            }
+            if let o = jumps.offer, chrome || offerOverPage {
+                JumpOffer(offer: o, onTake: takeJumpOffer) {
+                    withAnimation(chromeMotion) { jumps.dismiss() }
+                }
+                .transition(.opacity.combined(with: .move(edge: .bottom)))
+            }
+        }
+        .padding(.bottom, chrome ? Target.minimum * 2 + Space.l : Space.xl)
+        .animate(Motion.standard, value: jumps.offer)
+        .animate(Motion.standard, value: offCenter)
     }
 
     private func offerBanner(_ p: Position) -> some View {
@@ -134,7 +274,7 @@ struct ReaderScreen: View {
                     .textRole(.secondary)
                 Spacer()
                 Button("Jump") {
-                    if let l = try? ReadiumShared.Locator(jsonString: p.locator.jsonString()) { Task { await controller?.go(to: l) } }
+                    if let l = try? ReadiumShared.Locator(jsonString: p.locator.jsonString()) { jump { await $0.go(to: l) } }
                     offer = nil
                 }
                 .buttonStyle(.primary(compact: true))
@@ -153,7 +293,7 @@ struct ReaderScreen: View {
             List(Array(contents.enumerated()), id: \.offset) { _, link in
                 Button(link.title ?? link.href) {
                     showContents = false
-                    Task { await controller?.go(to: link) }
+                    jump { await $0.go(to: link) }
                 }
                 .listRowBackground(ThemeColor.card.view)
             }
@@ -184,7 +324,11 @@ struct ReaderScreen: View {
         case .failure(let e): failure = "\(e)"; return
         }
         if case .success(let toc) = await publication.tableOfContents() { contents = toc }
-        if case .success(let all) = await publication.positions() { lastPosition = all.count }
+        if case .success(let all) = await publication.positions() {
+            lastPosition = all.count
+            positions = all
+        }
+        map = Self.chapterMap(toc: contents, positions: positions)
         var (start, furthest) = PositionPolicy.open(all: model.positions(book))
         var initial = start.flatMap { try? ReadiumShared.Locator(jsonString: $0.locator.jsonString()) }
         if let startAt, let l = try? ReadiumShared.Locator(jsonString: startAt.jsonString()) {
@@ -218,6 +362,7 @@ struct ReaderScreen: View {
             c.onTap = { withAnimation(chromeMotion) { chrome.toggle() } }
             c.onAnnotate = { locator, text, kind, note in annotate(locator, text: text, kind: kind, note: note) }
             c.onAnnotationTapped = { id in tappedAnnotation = try? model.store.annotation(id: id) }
+            c.onOffCenter = { off in offCenter = off }
             skipNextLocation = true
             controller = c
             c.show(annotations: model.annotations(book))
@@ -232,6 +377,76 @@ struct ReaderScreen: View {
         c?.onTap = nil
         c?.onAnnotate = nil
         c?.onAnnotationTapped = nil
+        c?.onOffCenter = nil
+    }
+
+    // MARK: - jumps (each can be taken back)
+
+    /// Moves somewhere else in the book, remembering where the reader was so "Back to page N" can return.
+    private func jump(_ go: @escaping (any BookReader) async -> Void) {
+        guard let controller else { return }
+        if let here { jumps.jumped(from: here, page: page) }
+        controller.showSearchHit(nil)
+        showOfferOverPage()
+        jumpLanding = true
+        Task { await go(controller) }
+    }
+
+    private func takeJumpOffer() {
+        guard let o = jumps.offer, let controller else { return }
+        if let here { jumps.took(from: here, page: page) } else { jumps.dismiss() }
+        showOfferOverPage()
+        Task { await controller.go(to: o.spot) }
+    }
+
+    /// The offer stays with the controls until dismissed or replaced; over the page it shows for two minutes.
+    private func showOfferOverPage() {
+        jumpCount += 1
+        let n = jumpCount
+        offerOverPage = true
+        Task {
+            try? await Task.sleep(for: .seconds(120))
+            if jumpCount == n { withAnimation(chromeMotion) { offerOverPage = false } }
+        }
+    }
+
+    /// The page a locator is on; search matches carry only their file (and maybe how far into it).
+    private func pageOf(_ l: ReadiumShared.Locator) -> Int? {
+        if let p = l.locations.position { return p }
+        let key = l.href.normalized.removingFragment().string
+        let same = positions.filter { $0.href.normalized.removingFragment().string == key }
+        guard let first = same.first else { return nil }
+        guard let into = l.locations.progression else { return first.locations.position }
+        return (same.last { ($0.locations.progression ?? 0) <= into } ?? first).locations.position
+    }
+
+    private func scrub(to fraction: Double) {
+        guard let map, !positions.isEmpty else { return }
+        let target = positions[map.page(at: fraction) - 1]
+        guard target.locations.position != page else { return }
+        jump { await $0.go(to: target) }
+    }
+
+    /// The table of contents as pages: each entry starts on the first page of its file, or on its PDF page.
+    static func chapterMap(toc: [ReadiumShared.Link], positions: [ReadiumShared.Locator]) -> BookMap {
+        var firstPage: [String: Int] = [:]
+        for (i, p) in positions.enumerated() {
+            let key = p.href.normalized.removingFragment().string
+            if firstPage[key] == nil { firstPage[key] = p.locations.position ?? i + 1 }
+        }
+        var chapters: [BookMap.Chapter] = []
+        func walk(_ links: [ReadiumShared.Link], depth: Int) {
+            for link in links {
+                let url = link.url()
+                var start: Int?
+                if let f = url.fragment, f.hasPrefix("page=") { start = Int(f.dropFirst(5)) }
+                if start == nil { start = firstPage[url.normalized.removingFragment().string] }
+                if let start { chapters.append(.init(title: link.title ?? "", depth: depth, start: start)) }
+                walk(link.children, depth: depth + 1)
+            }
+        }
+        walk(toc, depth: 0)
+        return BookMap(chapters: chapters, pageCount: positions.count)
     }
 
     /// Syncs, then offers to jump if another device has read on since this one last moved.
@@ -248,6 +463,10 @@ struct ReaderScreen: View {
         let p = locator.locations.totalProgression ?? progression
         progression = p
         here = locator
+        if jumpLanding {
+            jumpLanding = false
+            if let o = jumps.offer, o.page != nil, o.page == locator.locations.position { jumps.dismiss() }
+        }
         if skipNextLocation {
             skipNextLocation = false
             return

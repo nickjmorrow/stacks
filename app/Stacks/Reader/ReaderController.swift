@@ -15,6 +15,12 @@ final class ReaderController: UIViewController, BookReader, EPUBNavigatorDelegat
     var onTap: (() -> Void)?
     var onAnnotate: ((ReadiumShared.Locator, String, AnnotationKind, String?) -> Void)?
     var onAnnotationTapped: ((String) -> Void)?
+    var onOffCenter: ((Bool) -> Void)? {
+        get { center.onChange }
+        set { center.onChange = newValue }
+    }
+
+    private let center = CenterWatcher()
     private let pageTurns = DirectionalNavigationAdapter(animatedTransition: true)
     private var tapTokens: [InputObservableToken] = []
 
@@ -60,6 +66,32 @@ final class ReaderController: UIViewController, BookReader, EPUBNavigatorDelegat
         (navigator as? DecorableNavigator)?.observeDecorationInteractions(inGroup: "highlights") { [weak self] event in
             self?.onAnnotationTapped?(event.decoration.id)
         }
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        watchPDFScrolling()
+    }
+
+    /// A PDF's pages are made as they're shown, each zooming in its own scroll view deep inside PDFKit's view;
+    /// watch every one that zooms for being panned off center.
+    private func watchPDFScrolling() {
+        guard let pdf = (navigator as? PDFNavigatorViewController)?.pdfView else { return }
+        var queue: [UIView] = [pdf]
+        while !queue.isEmpty {
+            let v = queue.removeFirst()
+            if let scroll = v as? UIScrollView, scroll.maximumZoomScale > scroll.minimumZoomScale { center.watch(scroll) }
+            queue += v.subviews
+        }
+    }
+
+    func recenter() { center.recenter() }
+
+    func showSearchHit(_ locator: ReadiumShared.Locator?) {
+        guard let decorable = navigator as? DecorableNavigator else { return }
+        let tint = SharedTheme.stacks.dark.accent.platformColor
+        decorable.apply(decorations: locator.map { [Decoration(id: "hit", locator: $0, style: .highlight(tint: tint, isActive: true))] } ?? [],
+                        in: "search")
     }
 
     func apply(settings: ReaderSettings, dark: Bool) {
@@ -111,6 +143,7 @@ final class ReaderController: UIViewController, BookReader, EPUBNavigatorDelegat
     // MARK: - navigator delegate
 
     func navigator(_: Navigator, locationDidChange locator: ReadiumShared.Locator) {
+        watchPDFScrolling()
         onLocation?(locator)
     }
 
