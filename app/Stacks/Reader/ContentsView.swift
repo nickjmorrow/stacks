@@ -103,7 +103,7 @@ struct ContentsView: View {
             }
             if reading, let page, let map {
                 HStack(spacing: Space.s) {
-                    ProgressLine(fraction: read)
+                    ProgressLine(read)
                     Text(map.pagesLeftInChapter(at: page).map(BookMap.pagesLeftLabel) ?? "")
                         .textRole(.figureSmall).foregroundStyle(ThemeColor.dim).fixedSize()
                 }
@@ -126,21 +126,5 @@ struct ContentsView: View {
         if i > current { return 0 }
         guard let page, let map else { return 0 }
         return map.chapterProgress(at: page) ?? 0
-    }
-}
-
-/// A thin read-so-far line.
-private struct ProgressLine: View {
-    let fraction: Double
-
-    var body: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .leading) {
-                Capsule().fill(ThemeColor.line)
-                Capsule().fill(ThemeColor.accent).frame(width: geo.size.width * min(1, max(0, fraction)))
-            }
-        }
-        .frame(height: Space.xxs)
-        .accessibilityHidden(true)
     }
 }

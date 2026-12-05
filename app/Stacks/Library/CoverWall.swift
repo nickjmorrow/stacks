@@ -150,7 +150,7 @@ private struct ReadingBand: View {
                 }
                 Spacer(minLength: Space.s)
                 if let p = progress(book) {
-                    ProgressLine(value: p)
+                    ReadProgress(value: p)
                 }
             }
             .padding(.vertical, Space.xs)
@@ -166,18 +166,13 @@ private struct ReadingBand: View {
     }
 }
 
-private struct ProgressLine: View {
+/// How far into the book: a short line and "42% read".
+private struct ReadProgress: View {
     let value: Double
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
-            GeometryReader { g in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(ThemeColor.line)
-                    Capsule().fill(ThemeColor.accent).frame(width: max(3, g.size.width * value))
-                }
-            }
-            .frame(height: 3)
+            ProgressLine(value, thickness: 3)
             Text("\(Int((value * 100).rounded()))% read").textRole(.figureSmall).foregroundStyle(ThemeColor.dim)
         }
         .frame(maxWidth: 220)

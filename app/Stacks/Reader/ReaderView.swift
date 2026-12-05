@@ -252,23 +252,15 @@ struct ReaderScreen: View {
         VStack(spacing: Space.s) {
             Spacer()
             if offCenter {
-                Button { controller?.recenter() } label: {
-                    Label("Center page", systemImage: "arrow.left.and.right")
-                        .textRole(.callout, weight: .semibold)
-                        .padding(.horizontal, Space.l)
-                        .frame(minHeight: Target.minimum)
-                        .background(ThemeColor.raised, in: Capsule())
-                        .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(ThemeColor.text)
-                .transition(.opacity)
+                UndoToast("Center page", systemImage: "arrow.left.and.right") { controller?.recenter() }
+                    .enters(from: .bottom)
             }
             if let o = jumps.offer, chrome || offerOverPage {
-                JumpOffer(offer: o, onTake: takeJumpOffer) {
+                UndoToast(JumpHistory.label(o), systemImage: o.isBack ? "arrow.uturn.backward" : "arrow.uturn.forward",
+                          action: takeJumpOffer) {
                     withAnimation(chromeMotion) { jumps.dismiss() }
                 }
-                .transition(.opacity.combined(with: .move(edge: .bottom)))
+                .enters(from: .bottom)
             }
         }
         .padding(.bottom, chrome ? Target.minimum * 2 + Space.l : Space.xl)

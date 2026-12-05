@@ -39,10 +39,8 @@ struct BookView: View {
 
                 readButton
 
-                Picker("Status", selection: Binding(get: { book.status }, set: { model.setStatus(book, $0) })) {
-                    ForEach(BookStatus.allCases, id: \.self) { Text($0.label).tag($0) }
-                }
-                .pickerStyle(.segmented)
+                SegmentedPill("Status", selection: Binding(get: { book.status }, set: { model.setStatus(book, $0) }),
+                              options: BookStatus.allCases) { $0.label }
 
                 HStack(spacing: Space.s) {
                     ForEach(1...5, id: \.self) { i in
