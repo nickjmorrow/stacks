@@ -34,7 +34,7 @@ struct AnnotationsList: View {
                 .fill(a.color.extra)
                 .frame(width: Space.xs)
             VStack(alignment: .leading, spacing: Space.xs) {
-                Text(a.text).font(.system(.callout, design: .serif)).foregroundStyle(ThemeColor.text)
+                Text(a.text).titleFace(.callout, bold: false).foregroundStyle(ThemeColor.text)
                 if let note = a.note { Text(note).textRole(.callout).foregroundStyle(ThemeColor.dim) }
                 if !a.isPlaced { Text("Not placed in the book (its place didn't come over from Apple Books)").textRole(.caption).foregroundStyle(ThemeColor.dim) }
             }

@@ -1,6 +1,7 @@
 // The Reading widget: the reading streak, this week, and the book being read, a tap away.
 // It only reads what the app wrote into the app-group container (see StacksKit/WidgetSummary.swift).
 
+import SharedUI
 import StacksKit
 import SwiftUI
 import WidgetKit
@@ -55,7 +56,8 @@ struct ReadingWidget: Widget {
         StaticConfiguration(kind: "StacksReading", provider: ReadingProvider()) { entry in
             // Ink, full bleed; the view draws the shared brass frame itself (see Marigold.swift).
             ReadingWidgetView(entry: entry)
-                .containerBackground(for: .widget) { Plate.ink }
+                .containerBackground(for: .widget) { ThemeExtra("plateInk").view }
+                .themeOnly(.stacks)
         }
         .contentMarginsDisabled()
         .configurationDisplayName("Reading")

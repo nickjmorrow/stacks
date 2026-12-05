@@ -86,7 +86,7 @@ struct Pill: View {
     }
 
     var body: some View {
-        Chip(text, systemImage: "chevron.down", tone: picked.isEmpty ? .neutral : .accent, filled: !picked.isEmpty, size: .large)
+        Chip(text, trailingSystemImage: "chevron.down", tone: picked.isEmpty ? .neutral : .accent, filled: !picked.isEmpty, size: .large)
             .contentShape(Capsule())
     }
 }

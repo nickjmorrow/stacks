@@ -18,7 +18,7 @@ struct BookTable: View {
                         Text(byline(book)).textRole(.caption).foregroundStyle(ThemeColor.dim).lineLimit(1)
                     }
                 } else {
-                    Text(book.name).font(.system(.body, design: .serif)).foregroundStyle(ThemeColor.text).lineLimit(1)
+                    Text(book.name).titleFace(.body, bold: false).foregroundStyle(ThemeColor.text).lineLimit(1)
                 }
             }
             TableColumn("Author") { book in Text(book.author ?? "").foregroundStyle(ThemeColor.dim).lineLimit(1) }

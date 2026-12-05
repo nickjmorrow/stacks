@@ -40,7 +40,7 @@ struct ReadingWidgetView: View {
         } else {
             Text("Pick a book in Stacks")
                 .font(.drawing(size: 11, design: .serif).italic())
-                .foregroundStyle(Plate.muted)
+                .foregroundStyle(ThemeExtra("plateMuted"))
                 .multilineTextAlignment(.center)
                 .padding(8)
                 .frame(width: WidgetCover.size.width, height: WidgetCover.size.height)
@@ -59,14 +59,14 @@ struct ReadingWidgetView: View {
             Text(streakText)
                 .font(.drawing(size: 26, weight: .semibold, design: .serif))
                 .monospacedDigit()
-                .foregroundStyle(Plate.bone)
+                .foregroundStyle(ThemeExtra("bone"))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .frame(width: max(w - 30 - 146, 0), alignment: .leading)
                 .onBaseline(x: 146, y: oy + 46)
             Text("\(minutes) of \(summary.goalMinutes) min today")
                 .font(.drawing(size: 12, design: .serif).italic())
-                .foregroundStyle(Plate.muted)
+                .foregroundStyle(ThemeExtra("plateMuted"))
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .frame(width: max(w - 30 - 124, 0), alignment: .leading)
@@ -81,7 +81,7 @@ struct ReadingWidgetView: View {
         let start: CGFloat = 132, end = w - 30
         let step = (end - start) / CGFloat(max(days.count - 1, 1))
         return ZStack(alignment: .topLeading) {
-            Rectangle().fill(Plate.brass)
+            Rectangle().fill(ThemeExtra("brass"))
                 .frame(width: end - start, height: 0.8)
                 .position(x: (start + end) / 2, y: oy + 104)
             ForEach(Array(days.enumerated()), id: \.offset) { i, day in
@@ -89,7 +89,7 @@ struct ReadingWidgetView: View {
                 WeekNode(day: day).position(x: x, y: oy + 104)
                 Text(day.letter)
                     .font(.drawing(size: 8.5))
-                    .foregroundStyle(day.isToday ? Plate.bone : Plate.muted)
+                    .foregroundStyle(day.isToday ? ThemeExtra("bone") : ThemeExtra("plateMuted"))
                     .fixedSize()
                     .onBaseline(x: x, y: oy + 124, centered: true)
             }
@@ -107,17 +107,17 @@ private struct WeekNode: View {
     var body: some View {
         if day.isToday {
             ZStack {
-                Circle().fill(Plate.ink)
-                Circle().stroke(Plate.bone, lineWidth: 1.2)
-                PlateDot(radius: 1.5, color: Plate.bone)
+                Circle().fill(ThemeExtra("plateInk"))
+                Circle().stroke(ThemeExtra("bone"), lineWidth: 1.2)
+                PlateDot(radius: 1.5, color: ThemeExtra("bone"))
             }
             .frame(width: 11, height: 11)
         } else if day.fill >= 1 {
             PlateDot(radius: 4.5)
         } else {
             ZStack {
-                Circle().fill(Plate.ink)
-                Circle().stroke(Plate.brass, lineWidth: 0.8)
+                Circle().fill(ThemeExtra("plateInk"))
+                Circle().stroke(ThemeExtra("brass"), lineWidth: 0.8)
             }
             .frame(width: 8, height: 8)
         }
@@ -129,9 +129,9 @@ private struct Flame: View {
     var body: some View {
         ZStack {
             Circle()
-                .stroke(Plate.ember, style: StrokeStyle(lineWidth: 0.6, dash: [1.5, 2.5]))
+                .stroke(ThemeExtra("ember"), style: StrokeStyle(lineWidth: 0.6, dash: [1.5, 2.5]))
                 .frame(width: 18, height: 18)
-            FlameShape().fill(Plate.ember).frame(width: 20, height: 20)
+            FlameShape().fill(ThemeExtra("ember")).frame(width: 20, height: 20)
         }
         .frame(width: 20, height: 20)
     }
@@ -155,8 +155,8 @@ private struct FlameShape: Shape {
 private struct CoverPlate: ViewModifier {
     func body(content: Content) -> some View {
         content
-            .overlay(RoundedRectangle(cornerRadius: Radius.xxs, style: .continuous).stroke(Plate.brass, lineWidth: 1))
-            .overlay(CornerBrackets().stroke(Plate.brass, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round)))
+            .overlay(RoundedRectangle(cornerRadius: Radius.xxs, style: .continuous).stroke(ThemeExtra("brass"), lineWidth: 1))
+            .overlay(CornerBrackets().stroke(ThemeExtra("brass"), style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round)))
     }
 }
 
@@ -210,19 +210,19 @@ struct WidgetCover: View {
 
     private var generated: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Rectangle().fill(Plate.brass).frame(width: 16, height: 1)
+            Rectangle().fill(ThemeExtra("brass")).frame(width: 16, height: 1)
             Text(book.name)
                 .font(.drawing(size: 9, weight: .semibold, design: .serif))
-                .foregroundStyle(Plate.bone)
+                .foregroundStyle(ThemeExtra("bone"))
                 .lineLimit(5)
                 .minimumScaleFactor(0.7)
             Spacer(minLength: 0)
             if let author = book.author {
-                Text(author).font(.drawing(size: 7, design: .serif).italic()).foregroundStyle(Plate.muted).lineLimit(2)
+                Text(author).font(.drawing(size: 7, design: .serif).italic()).foregroundStyle(ThemeExtra("plateMuted")).lineLimit(2)
             }
         }
         .padding(8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Plate.ink)
+        .background(ThemeExtra("plateInk"))
     }
 }

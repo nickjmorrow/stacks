@@ -21,7 +21,7 @@ struct BookView: View {
                     CoverView(book: book, url: model.coverURL(book), width: 120)
                     VStack(alignment: .leading, spacing: Space.s) {
                         Text(book.name)
-                            .font(.system(.title2, design: .serif).weight(.semibold))
+                            .titleFace(.title2)
                             .foregroundStyle(ThemeColor.text)
                         Text(byline(book)).textRole(.body).foregroundStyle(ThemeColor.dim)
                         if let genre = book.genre, !genre.isEmpty {
@@ -31,7 +31,7 @@ struct BookView: View {
                     }
                 }
                 if let summary = book.summary {
-                    Text(summary).font(.system(.body, design: .serif)).foregroundStyle(ThemeColor.text)
+                    Text(summary).titleFace(.body, bold: false).foregroundStyle(ThemeColor.text)
                 }
 
                 readButton

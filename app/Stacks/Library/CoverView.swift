@@ -55,7 +55,8 @@ struct GeneratedCover: View {
     private var cloth: Color {
         // A stable hash (String.hashValue changes every launch).
         let h = book.name.unicodeScalars.reduce(UInt32(5381)) { ($0 << 5) &+ $0 &+ $1.value }
-        return CoverCloth.cloths[Int(h % UInt32(CoverCloth.cloths.count))]
+        let cloths = SharedTheme.stacksCloths
+        return SharedTheme.stacks.color(extra: cloths[Int(h % UInt32(cloths.count))])
     }
 
     var body: some View {
@@ -63,14 +64,14 @@ struct GeneratedCover: View {
             Rectangle().fill(ThemeColor.accent.opacity(0.8)).frame(width: width * 0.28, height: max(1, width * 0.018))
             Text(book.name)
                 .font(.custom("Literata", fixedSize: max(8, width * 0.12)).weight(.semibold))
-                .foregroundStyle(CoverCloth.ink)
+                .foregroundStyle(ThemeExtra("stampInk"))
                 .lineLimit(5)
                 .minimumScaleFactor(0.6)
             Spacer(minLength: 0)
             if let author = book.author {
                 Text(author)
                     .font(.custom("Literata", fixedSize: max(7, width * 0.08)))
-                    .foregroundStyle(CoverCloth.ink.opacity(0.7))
+                    .foregroundStyle(ThemeExtra("stampInk").opacity(0.7))
                     .lineLimit(2)
             }
         }

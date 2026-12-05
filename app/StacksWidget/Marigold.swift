@@ -11,7 +11,7 @@ struct PlateFrame: View {
             let w = geo.size.width, h = geo.size.height
             ZStack {
                 RoundedRectangle(cornerRadius: Radius.widgetInset, style: .continuous)
-                    .stroke(Plate.brass, lineWidth: 0.6)
+                    .stroke(ThemeExtra("brass"), lineWidth: 0.6)
                     .frame(width: w - 14, height: h - 14)
                     .position(x: w / 2, y: h / 2)
                     .opacity(0.55)
@@ -26,7 +26,7 @@ struct PlateFrame: View {
 
 struct PlateDot: View {
     var radius: CGFloat
-    var color: Color = Plate.brass
+    var color = ThemeExtra("brass")
     var body: some View {
         Circle().fill(color).frame(width: radius * 2, height: radius * 2)
     }
@@ -37,7 +37,7 @@ struct PlateDivider: View {
     var height: CGFloat
     var body: some View {
         ZStack {
-            Rectangle().fill(Plate.brass.opacity(0.6)).frame(width: 0.6, height: height)
+            Rectangle().fill(ThemeExtra("brass").opacity(0.6)).frame(width: 0.6, height: height)
             VStack { PlateDot(radius: 1.3); Spacer(minLength: 0); PlateDot(radius: 1.3) }
                 .frame(height: height + 2.6)
         }
