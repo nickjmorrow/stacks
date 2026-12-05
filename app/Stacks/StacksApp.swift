@@ -18,7 +18,14 @@ struct StacksApp: App {
                 // sets its own theme (ReaderSettings.look).
                 .sharedTheme(.stacks)
                 .preferredColorScheme(.dark)
-                .task { await model.sync() }
+                .task {
+                    #if DEBUG
+                        // `simctl launch <device> com.nicholai.stacks -openBook <bookId>` opens a book straight into
+                        // the reader, so a simulator can be checked without tapping (and without iOS's "Open in" prompt).
+                        if let id = UserDefaults.standard.string(forKey: "openBook") { model.open(.book(id)) }
+                    #endif
+                    await model.sync()
+                }
                 .onOpenURL { url in
                     if url.isFileURL { Task { await model.importFile(url) } }
                     else if let link = DeepLink(url: url) { model.open(link) }
