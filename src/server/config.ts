@@ -11,6 +11,9 @@ export interface ServerConfig {
   graph: string
   home: string
   db: string
+  /** The file holding the Anthropic API key for People (falls back to ANTHROPIC_API_KEY). */
+  anthropicKeyFile: string
+  peopleModel: string
 }
 
 function expand(p: string): string {
@@ -27,5 +30,7 @@ export function serverConfig(env: Record<string, string | undefined>): ServerCon
     graph: expand(env.GRIMOIRE_GRAPH?.trim() || '~/Grimoire'),
     home: expand(env.STACKS_HOME?.trim() || '~/Stacks'),
     db: expand(env.STACKS_DB?.trim() || '~/Library/Application Support/stacks/stacks.db'),
+    anthropicKeyFile: expand(env.STACKS_ANTHROPIC_KEY_FILE?.trim() || '~/.config/stacks/anthropic-key'),
+    peopleModel: env.STACKS_PEOPLE_MODEL?.trim() || 'claude-opus-5-5',
   }
 }

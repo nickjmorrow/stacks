@@ -405,6 +405,29 @@ export class Store {
     this.db.prepare('INSERT OR REPLACE INTO progress_writes (book_id, day, percent) VALUES (?, ?, ?)').run(bookId, day, percent)
   }
 
+  // ---- "People in this book" cache: bucket is the position in whole percent (0, 5, ... 100) ----
+
+  getPeople(bookId: string, bucket: number): string | null {
+    const r = this.db.prepare('SELECT people_json FROM people_cache WHERE book_id = ? AND bucket = ?').get(bookId, bucket) as
+      | { people_json: string }
+      | undefined
+    return r ? r.people_json : null
+  }
+
+  /** The highest cached bucket below `bucket`, with its stored list. */
+  nearestPeopleBelow(bookId: string, bucket: number): { bucket: number; peopleJson: string } | null {
+    const r = this.db
+      .prepare('SELECT bucket, people_json FROM people_cache WHERE book_id = ? AND bucket < ? ORDER BY bucket DESC LIMIT 1')
+      .get(bookId, bucket) as { bucket: number; people_json: string } | undefined
+    return r ? { bucket: r.bucket, peopleJson: r.people_json } : null
+  }
+
+  putPeople(bookId: string, bucket: number, peopleJson: string, createdAt: number): void {
+    this.db
+      .prepare('INSERT OR REPLACE INTO people_cache (book_id, bucket, people_json, created_at) VALUES (?, ?, ?, ?)')
+      .run(bookId, bucket, peopleJson, createdAt)
+  }
+
   private oneBook(col: string, value: string): BookRow | null {
     const r = this.db.prepare(`SELECT * FROM books WHERE ${col} = ? LIMIT 1`).get(value) as Row | undefined
     return r ? toBook(r) : null

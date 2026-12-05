@@ -54,6 +54,8 @@ struct ReaderScreen: View {
     /// The back offer also shows while the controls are hidden, for a while after a jump.
     @State private var offerOverPage = false
     @State private var showSearch = false
+    @State private var showPeople = false
+    @State private var people: BookPeople?
     @State private var searchQuery = ""
     @State private var searchResults: [ReadiumShared.Locator] = []
     @State private var offCenter = false
@@ -120,6 +122,11 @@ struct ReaderScreen: View {
                 .sharedTheme(.stacks)
             }
         }
+        .sheet(isPresented: $showPeople) {
+            BookPeopleView(bookId: book.bookId, progression: progression, last: $people)
+                .environment(model)
+                .sharedTheme(.stacks)
+        }
         .alert("Mark as read?", isPresented: $markRead) {
             Button("Mark as read") { model.setStatus(book, .done) }
             Button("Not yet", role: .cancel) {}
@@ -168,6 +175,9 @@ struct ReaderScreen: View {
                 barButton("magnifyingglass", "Search in book") { showSearch = true }
                     .keyboardShortcut("f", modifiers: .command)
                 barButton("list.bullet", "Contents") { showContents = true }
+                if book.format != .pdf {
+                    barButton("person.2", "People in this book") { showPeople = true }
+                }
                 barButton("textformat.size", "Reading settings") { showSettings = true }
             }
         }
@@ -289,16 +299,9 @@ struct ReaderScreen: View {
     }
 
     private var contentsList: some View {
-        NavigationStack {
-            List(Array(contents.enumerated()), id: \.offset) { _, link in
-                Button(link.title ?? link.href) {
-                    showContents = false
-                    jump { await $0.go(to: link) }
-                }
-                .listRowBackground(ThemeColor.card.view)
-            }
-            .listSurface()
-            .navigationTitle("Contents")
+        ContentsView(contents: contents, entries: Self.chapterEntries(toc: contents, positions: positions), map: map, page: page) { link in
+            showContents = false
+            jump { await $0.go(to: link) }
         }
     }
 
@@ -429,24 +432,30 @@ struct ReaderScreen: View {
 
     /// The table of contents as pages: each entry starts on the first page of its file, or on its PDF page.
     static func chapterMap(toc: [ReadiumShared.Link], positions: [ReadiumShared.Locator]) -> BookMap {
+        BookMap(chapters: chapterEntries(toc: toc, positions: positions).map(\.chapter), pageCount: positions.count)
+    }
+
+    /// Each table-of-contents entry that could be placed on a page, with its link, in contents order (the same
+    /// order as the map's chapters).
+    static func chapterEntries(toc: [ReadiumShared.Link], positions: [ReadiumShared.Locator]) -> [ContentsEntry] {
         var firstPage: [String: Int] = [:]
         for (i, p) in positions.enumerated() {
             let key = p.href.normalized.removingFragment().string
             if firstPage[key] == nil { firstPage[key] = p.locations.position ?? i + 1 }
         }
-        var chapters: [BookMap.Chapter] = []
+        var entries: [ContentsEntry] = []
         func walk(_ links: [ReadiumShared.Link], depth: Int) {
             for link in links {
                 let url = link.url()
                 var start: Int?
                 if let f = url.fragment, f.hasPrefix("page=") { start = Int(f.dropFirst(5)) }
                 if start == nil { start = firstPage[url.normalized.removingFragment().string] }
-                if let start { chapters.append(.init(title: link.title ?? "", depth: depth, start: start)) }
+                if let start { entries.append(.init(link: link, chapter: .init(title: link.title ?? "", depth: depth, start: start))) }
                 walk(link.children, depth: depth + 1)
             }
         }
         walk(toc, depth: 0)
-        return BookMap(chapters: chapters, pageCount: positions.count)
+        return entries
     }
 
     /// Syncs, then offers to jump if another device has read on since this one last moved.

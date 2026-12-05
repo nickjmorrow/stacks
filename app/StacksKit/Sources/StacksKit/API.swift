@@ -20,6 +20,39 @@ public protocol StacksAPI: Sendable {
     func upload(file: URL, name: String) async throws -> String
     func fileURL(bookId: String) -> URL
     func coverURL(path: String) -> URL
+    /// The people in a book as of `upTo` (0...1 through the book), written only from the text before that point.
+    func people(bookId: String, upTo: Double) async throws -> BookPeople
+}
+
+public extension StacksAPI {
+    func people(bookId _: String, upTo _: Double) async throws -> BookPeople {
+        throw APIError.server(status: 501, message: "Not available")
+    }
+}
+
+/// GET /api/books/:id/people: who's who so far, with nothing from past the reader's position.
+public struct BookPeople: Codable, Equatable, Sendable {
+    public struct Person: Codable, Equatable, Sendable, Identifiable {
+        public var name: String
+        public var role: String
+        public var summary: String
+        public var id: String { name }
+
+        public init(name: String, role: String, summary: String) {
+            self.name = name
+            self.role = role
+            self.summary = summary
+        }
+    }
+
+    public var people: [Person]
+    /// The position the list actually covers (the server rounds down to steps of 5%).
+    public var upTo: Double
+
+    public init(people: [Person], upTo: Double) {
+        self.people = people
+        self.upTo = upTo
+    }
 }
 
 private struct ServerError: Decodable { var error: String }
@@ -63,6 +96,13 @@ public struct HTTPStacksAPI: StacksAPI {
         req.timeoutInterval = 600
         let (data, res) = try await call { try await session.upload(for: req, fromFile: file) }
         return (try decode(data, res) as Answer).bookId
+    }
+
+    public func people(bookId: String, upTo: Double) async throws -> BookPeople {
+        var req = request("GET", "/api/books/\(escape(bookId))/people?upTo=\(String(format: "%.4f", min(1, max(0, upTo))))")
+        // Writing a fresh list reads a stretch of the book and can take a while.
+        req.timeoutInterval = 180
+        return try await send(req)
     }
 
     public func fileURL(bookId: String) -> URL {

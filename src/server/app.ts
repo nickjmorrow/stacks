@@ -12,6 +12,7 @@ import type { BookEditor, GrimoirePort } from '../library/editor.ts'
 import { listLibrary, toLibraryBook } from '../library/library.ts'
 import type { Store } from '../store/store.ts'
 import { applySync } from '../sync/sync.ts'
+import { PeopleError, peopleFor, type PeoplePort } from '../people/people.ts'
 import { parseRange } from './range.ts'
 import { BadRequest, parseBookPatch, parseSyncRequest } from './validate.ts'
 
@@ -21,6 +22,8 @@ export interface AppDeps {
   editor: BookEditor
   files: FilesDeps
   enricher: EnricherPort
+  /** The Claude call for People; absent answers 503. */
+  people?: PeoplePort
   now: () => number
   timeZone?: string
   /** Largest upload accepted, in bytes (default 500 MB). */
@@ -84,6 +87,13 @@ export function createApp(deps: AppDeps): Hono {
     const path = coverPath(deps.files.home, book.bookId)
     if (book.cover === 'generated' || !existsSync(path)) throw new NotFoundError(`no cover for ${book.bookId}`)
     return c.body(readFileSync(path), 200, { 'content-type': 'image/jpeg', 'cache-control': 'max-age=86400' })
+  })
+
+  app.get('/api/books/:id/people', async (c) => {
+    const raw = c.req.query('upTo') ?? ''
+    const upTo = raw.trim() === '' ? Number.NaN : Number(raw)
+    if (!(upTo >= 0 && upTo <= 1)) throw new BadRequest('upTo must be a number from 0 to 1')
+    return c.json(await peopleFor({ store, home: deps.files.home, now: deps.now, port: deps.people }, c.req.param('id'), upTo))
   })
 
   app.patch('/api/books/:id', async (c) => {
@@ -165,6 +175,7 @@ export function createApp(deps: AppDeps): Hono {
 
   app.onError((err, c) => {
     if (err instanceof BadRequest) return c.json({ error: err.message }, 400)
+    if (err instanceof PeopleError) return c.json({ error: err.message }, err.status)
     if (err instanceof NotFoundError) return c.json({ error: err.message }, 404)
     if (err instanceof TitleConflictError || err instanceof PageTakenError) return c.json({ error: err.message }, 409)
     if (err instanceof UnsupportedFileError) return c.json({ error: err.message }, 415)

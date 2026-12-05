@@ -50,6 +50,15 @@ final class StubProtocol: URLProtocol, @unchecked Sendable {
         #expect(StubProtocol.requests.first?.httpMethod == "GET")
     }
 
+    @Test func peopleGETsUpToThePosition() async throws {
+        let body = #"{"people":[{"name":"Ada","role":"the keeper's niece","summary":"Arrives at the lighthouse in the first chapter."}],"upTo":0.25}"#
+        StubProtocol.handler = { _ in (200, Data(body.utf8)) }
+        let got = try await api.people(bookId: "b1", upTo: 0.2734)
+        #expect(got.people.first?.name == "Ada")
+        #expect(got.upTo == 0.25)
+        #expect(StubProtocol.requests.first?.url?.absoluteString == "https://server.test:8450/api/books/b1/people?upTo=0.2734")
+    }
+
     @Test func sessionsGETsApiSessionsFrom() async throws {
         StubProtocol.handler = { _ in (200, try JSONEncoder().encode(["sessions": [ses("s1")]])) }
         let sessions = try await api.sessions(from: 1234)

@@ -9,6 +9,7 @@ import { Catalog } from '../catalog/catalog.ts'
 import { BookEditor } from '../library/editor.ts'
 import { OpenLibraryClient } from '../lookup/openLibrary.ts'
 import { LOOKUP_TIMEOUT_MS } from '../lookup/lookupError.ts'
+import { anthropicPeople } from '../people/anthropic.ts'
 import { Store } from '../store/store.ts'
 import { createApp } from './app.ts'
 import { serverConfig } from './config.ts'
@@ -27,7 +28,15 @@ const files: FilesDeps = { store, grimoire, home: config.home, fetch: fetchFn, n
 const enricher = new Enricher({ store, grimoire, lookup, files, now })
 files.onAdded = (bookId) => enricher.enrichSoon(bookId)
 
-const app = createApp({ grimoire, store, editor, files, enricher, now })
+const app = createApp({
+  grimoire,
+  store,
+  editor,
+  files,
+  enricher,
+  now,
+  people: anthropicPeople({ keyFile: config.anthropicKeyFile, env: process.env, model: config.peopleModel }),
+})
 const server = serve({ fetch: app.fetch, hostname: '127.0.0.1', port: config.port })
 console.log(`stacks: listening on 127.0.0.1:${config.port}, books in ${config.home}`)
 

@@ -16,6 +16,8 @@ test('defaults, with ~ expanded', () => {
     graph: join(homedir(), 'Notes'),
     home: join(homedir(), 'Stacks'),
     db: join(homedir(), 'Library', 'Application Support', 'stacks', 'stacks.db'),
+    anthropicKeyFile: join(homedir(), '.config', 'stacks', 'anthropic-key'),
+    peopleModel: 'claude-opus-5-5',
   })
 })
 
@@ -25,5 +27,7 @@ test('settings from the environment', () => {
     graph: '/g',
     home: '/books',
     db: '/db/s.db',
+    anthropicKeyFile: join(homedir(), '.config', 'stacks', 'anthropic-key'),
+    peopleModel: 'claude-opus-5-5',
   })
 })

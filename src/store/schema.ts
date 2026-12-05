@@ -114,6 +114,14 @@ CREATE TABLE IF NOT EXISTS progress_writes (
   percent INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS people_cache (
+  book_id TEXT NOT NULL,
+  bucket INTEGER NOT NULL,
+  people_json TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (book_id, bucket)
+);
+
 CREATE INDEX IF NOT EXISTS books_seq ON books (seq);
 CREATE INDEX IF NOT EXISTS positions_seq ON positions (seq);
 CREATE INDEX IF NOT EXISTS sessions_seq ON sessions (seq);
