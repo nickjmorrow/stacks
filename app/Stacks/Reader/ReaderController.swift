@@ -3,6 +3,7 @@
 
 import ReadiumNavigator
 import ReadiumShared
+import SharedUI
 import StacksKit
 import UIKit
 
@@ -71,7 +72,7 @@ final class ReaderController: UIViewController, BookReader, EPUBNavigatorDelegat
         guard let decorable = navigator as? DecorableNavigator else { return }
         let decorations: [Decoration] = annotations.compactMap { a in
             guard a.isPlaced, let locator = try? ReadiumShared.Locator(jsonString: a.locator.jsonString()) else { return nil }
-            let tint = UIColor(hex: Palette.highlight[a.color] ?? Palette.midnight.accent)
+            let tint = a.color.tint.platformColor
             return Decoration(id: a.annotationId, locator: locator,
                               style: a.kind == .note ? .underline(tint: tint) : .highlight(tint: tint))
         }

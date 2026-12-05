@@ -1,14 +1,14 @@
 // The widget's look: the "engraved plate" home-screen theme its widgets share (tokens and frame).
-// The app itself uses Night (Palette.night).
+// The app itself uses SharedUI's Stacks theme; the plate's colors are the home-screen icons', and that theme has none for them yet.
 
 import SwiftUI
 
 enum Plate {
-    static let ink = Color(hex: "#33290F")
-    static let brass = Color(hex: "#C9A85C")
-    static let bone = Color(hex: "#E8DCC0")
-    static let muted = Color(hex: "#8D8A80")
-    static let ember = Color(hex: "#CF6F45")
+    static let ink = Color(plate: 0x33290F)
+    static let brass = Color(plate: 0xC9A85C)
+    static let bone = Color(plate: 0xE8DCC0)
+    static let muted = Color(plate: 0x8D8A80)
+    static let ember = Color(plate: 0xCF6F45)
 }
 
 /// The shared frame: a brass hairline rounded rectangle inset 7pt, with a dot on each side 23pt from top and bottom.
@@ -49,5 +49,11 @@ struct PlateDivider: View {
                 .frame(height: height + 2.6)
         }
         .frame(width: 2.6, height: height + 2.6)
+    }
+}
+
+private extension Color {
+    init(plate hex: UInt32) {
+        self.init(red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
     }
 }

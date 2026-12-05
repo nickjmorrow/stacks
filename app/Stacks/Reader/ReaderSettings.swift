@@ -2,6 +2,7 @@
 
 import ReadiumNavigator
 import ReadiumShared
+import SharedUI
 import StacksKit
 import SwiftUI
 
@@ -31,18 +32,19 @@ struct ReaderSettings: Codable, Equatable {
         if let d = try? JSONEncoder().encode(self) { try? store.setSetting(Self.key, String(decoding: d, as: UTF8.self)) }
     }
 
-    /// The tokens for the chosen theme; "system" follows light or dark mode.
-    func tokens(dark: Bool) -> ThemeTokens {
+    /// The SharedUI theme and appearance for the chosen theme: Night and Paper are the Stacks theme's dark and
+    /// light sides; "system" follows light or dark mode.
+    func look(dark: Bool) -> ReaderLook {
         switch theme {
-        case .night: Palette.night
-        case .midnight: Palette.midnight
-        case .paper: Palette.paper
-        case .system: dark ? Palette.night : Palette.paper
+        case .night: ReaderLook(theme: .stacks, scheme: .dark)
+        case .midnight: ReaderLook(theme: .midnightSun, scheme: .dark)
+        case .paper: ReaderLook(theme: .stacks, scheme: .light)
+        case .system: ReaderLook(theme: .stacks, scheme: dark ? .dark : .light)
         }
     }
 
     func epub(dark: Bool) -> EPUBPreferences {
-        let t = tokens(dark: dark)
+        let t = look(dark: dark)
         let family: FontFamily? = switch font {
         case .publisher: nil
         case .literata: .literata
@@ -52,7 +54,7 @@ struct ReaderSettings: Codable, Equatable {
         case .accessible: .accessibleDfA
         }
         return EPUBPreferences(
-            backgroundColor: ReadiumNavigator.Color(hex: t.background),
+            backgroundColor: t.readium(.background),
             columnCount: columns ?? .one,
             fontFamily: family,
             fontSize: fontSize,
@@ -60,13 +62,32 @@ struct ReaderSettings: Codable, Equatable {
             pageMargins: margins,
             publisherStyles: font == .publisher && lineHeight == nil ? nil : false,
             scroll: scroll,
-            textColor: ReadiumNavigator.Color(hex: t.text)
+            textColor: t.readium(.text)
         )
     }
 
     func pdf(dark: Bool) -> PDFPreferences {
-        PDFPreferences(backgroundColor: ReadiumNavigator.Color(hex: tokens(dark: dark).background), scroll: scroll)
+        PDFPreferences(backgroundColor: look(dark: dark).readium(.background), scroll: scroll)
     }
+}
+
+/// What the reader draws with: a SharedUI theme pinned to one appearance. SwiftUI takes it from the environment
+/// (ReaderScreen sets both); Readium, UIKit and the scroll reader's CSS read the numbers here.
+struct ReaderLook: Equatable {
+    let theme: SharedTheme
+    let scheme: ColorScheme
+
+    /// The role's value; prints as "#rrggbb".
+    subscript(role: ColorRole) -> RGB { theme.swatch(for: scheme)[role] }
+
+    func readium(_ role: ColorRole) -> ReadiumNavigator.Color { ReadiumNavigator.Color(rawValue: Int(self[role].hex)) }
+}
+
+extension HighlightColor {
+    /// The highlight's tint in the Stacks theme (the same on Night, Paper and Midnight Sun).
+    var extra: ThemeExtra { ThemeExtra(extraName) }
+    var tint: RGB { SharedTheme.stacks.extras[extraName]?.dark ?? SharedTheme.stacks.dark.accent }
+    private var extraName: String { "highlight" + rawValue.capitalized }
 }
 
 struct ReaderSettingsView: View {

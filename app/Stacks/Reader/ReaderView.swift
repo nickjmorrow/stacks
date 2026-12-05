@@ -4,6 +4,7 @@
 import ReadiumNavigator
 import ReadiumShared
 import ReadiumStreamer
+import SharedUI
 import StacksKit
 import SwiftUI
 import UIKit
@@ -40,11 +41,11 @@ struct ReaderScreen: View {
     /// When this device last really moved in the book (ms), or the position it opened from.
     @State private var movedAt: Int64 = 0
 
-    private var tokens: ThemeTokens { settings.tokens(dark: scheme == .dark) }
+    private var look: ReaderLook { settings.look(dark: scheme == .dark) }
 
     var body: some View {
         ZStack {
-            Color(hex: tokens.background).ignoresSafeArea()
+            ThemeColor.background.view.ignoresSafeArea()
             if let controller {
                 ReaderHost(controller: controller).ignoresSafeArea().id(ObjectIdentifier(controller))
             } else if let failure {
@@ -55,6 +56,11 @@ struct ReaderScreen: View {
             if chrome { chromeOverlay }
             if let offer { offerBanner(offer) }
         }
+        // The reader's own theme and appearance, whatever the app's. The preference reaches this cover only (its
+        // status bar and materials); the library behind it stays Night.
+        .environment(\.sharedTheme, look.theme)
+        .environment(\.colorScheme, look.scheme)
+        .preferredColorScheme(look.scheme)
         .statusBarHidden(!chrome)
         .task { await open() }
         .task { await syncWhileReading() }
@@ -109,13 +115,13 @@ struct ReaderScreen: View {
             .background(.ultraThinMaterial)
             Spacer()
             HStack {
-                ProgressView(value: progression).tint(Color(hex: tokens.accent))
+                ProgressView(value: progression).tint(ThemeColor.accent)
                 Text("\(Int((progression * 100).rounded()))%").font(.caption.monospacedDigit())
             }
             .padding()
             .background(.ultraThinMaterial)
         }
-        .foregroundStyle(Color(hex: tokens.text))
+        .foregroundStyle(ThemeColor.text)
     }
 
     private func offerBanner(_ p: Position) -> some View {
@@ -132,8 +138,8 @@ struct ReaderScreen: View {
                 Button { offer = nil } label: { Image(systemName: "xmark") }.accessibilityLabel("Dismiss")
             }
             .padding()
-            .background(Ink.raised, in: RoundedRectangle(cornerRadius: 12))
-            .foregroundStyle(Ink.text)
+            .background(ThemeColor.raised, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+            .foregroundStyle(ThemeColor.text)
             .padding()
             .padding(.bottom, 50)
         }

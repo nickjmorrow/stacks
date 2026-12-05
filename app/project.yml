@@ -19,6 +19,11 @@ packages:
     exactVersion: 3.11.0
   StacksKit:
     path: StacksKit
+  # The shared design system: themes, tokens and components (read its AGENTS.md before writing UI). After
+  # moving to a newer version, run its lint/sync on this repo.
+  SharedUI:
+    url: https://github.com/nickjmorrow/shared-ui
+    exactVersion: 0.4.0
 targets:
   Stacks:
     type: application
@@ -83,6 +88,7 @@ targets:
       - target: StacksWidget
         platformFilter: iOS
       - package: StacksKit
+      - package: SharedUI
       - package: Readium
         product: ReadiumShared
       - package: Readium
@@ -121,12 +127,12 @@ targets:
         com.apple.security.application-groups: [group.com.nicholai.stacks]
     dependencies:
       - package: StacksKit
+      - package: SharedUI
   StacksWidget:
     type: app-extension
     platform: iOS
     supportedDestinations: [iOS]
-    # Theme.swift is shared with the app for the Midnight Sun colors.
-    sources: [StacksWidget, Stacks/Theme.swift]
+    sources: [StacksWidget]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.nicholai.stacks.widget

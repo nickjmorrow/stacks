@@ -1,6 +1,7 @@
 // "Open in Stacks" from Files, Safari or Mail: copies the EPUB or PDF into the shared container and
 // queues it for upload. The app sends it to the server on its next sync.
 
+import SharedUI
 import StacksKit
 import UIKit
 import UniformTypeIdentifiers
@@ -10,8 +11,9 @@ final class ShareViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = UIColor(red: 0.043, green: 0.067, blue: 0.125, alpha: 1)
-        label.textColor = UIColor(red: 0.89, green: 0.91, blue: 0.95, alpha: 1)
+        // Night, like the library.
+        view.backgroundColor = SharedTheme.stacks.dark.background.platformColor
+        label.textColor = SharedTheme.stacks.dark.text.platformColor
         label.font = .preferredFont(forTextStyle: .headline)
         label.textAlignment = .center
         label.numberOfLines = 0

@@ -5,6 +5,7 @@
 
 import os
 import ReadiumShared
+import SharedUI
 import StacksKit
 import UIKit
 import WebKit
@@ -53,7 +54,7 @@ final class ScrollReaderController: UIViewController, BookReader, WKNavigationDe
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        let background = UIColor(hex: settings.tokens(dark: dark).background)
+        let background = settings.look(dark: dark)[.background].platformColor
         view.backgroundColor = background
         webView.isOpaque = false
         webView.backgroundColor = background
@@ -102,7 +103,7 @@ final class ScrollReaderController: UIViewController, BookReader, WKNavigationDe
     func apply(settings: ReaderSettings, dark: Bool) {
         self.settings = settings
         self.dark = dark
-        let background = UIColor(hex: settings.tokens(dark: dark).background)
+        let background = settings.look(dark: dark)[.background].platformColor
         view.backgroundColor = background
         webView.backgroundColor = background
         webView.scrollView.backgroundColor = background
@@ -126,7 +127,7 @@ final class ScrollReaderController: UIViewController, BookReader, WKNavigationDe
                   let index = chapterIndex(locator.href), let text = locator.text.highlight else { return nil }
             return ["id": a.annotationId, "index": index, "highlight": text,
                     "before": locator.text.before ?? "", "after": locator.text.after ?? "",
-                    "color": Palette.highlight[a.color] ?? Palette.midnight.accent,
+                    "color": a.color.tint.description,
                     "kind": a.kind == .note ? "note" : "highlight"]
         }
         Task {
@@ -270,7 +271,7 @@ final class ScrollReaderController: UIViewController, BookReader, WKNavigationDe
     }
 
     private func themeCSS() -> String {
-        let t = settings.tokens(dark: dark)
+        let t = settings.look(dark: dark)
         let family: String? = switch settings.font {
         case .publisher: nil
         case .literata: "\"Literata\", serif"
@@ -280,15 +281,15 @@ final class ScrollReaderController: UIViewController, BookReader, WKNavigationDe
         case .accessible: "\"AccessibleDfA\", sans-serif"
         }
         var css = """
-        html { -webkit-text-size-adjust: 100%; background: \(t.background) !important; }
-        body { margin: 0; padding: 0; background: \(t.background) !important; color: \(t.text) !important; }
+        html { -webkit-text-size-adjust: 100%; background: \(t[.background]) !important; }
+        body { margin: 0; padding: 0; background: \(t[.background]) !important; color: \(t[.text]) !important; }
         #book { zoom: \(settings.fontSize); max-width: 38em; margin: 0 auto; box-sizing: border-box; /* zoom: text size, re-wrapped to the screen */
                 padding: max(48px, env(safe-area-inset-top)) \(Int(20 * settings.margins))px 40vh;
                 font-family: "Iowan Old Style", "Sitka Text", Palatino, serif; } /* Readium's default when the book names none */
-        #book, #book * { color: \(t.text) !important; background-color: transparent !important; }
+        #book, #book * { color: \(t[.text]) !important; background-color: transparent !important; }
         #book img, #book svg { max-width: 100%; height: auto; }
         #book > section + section { margin-top: 3em; }
-        ::selection { background: \(t.accent)55; }
+        ::selection { background: \(t[.accent])55; }
         """
         if let family {
             css += "\n#book, #book *:not(code):not(pre):not(kbd):not(samp) { font-family: \(family) !important; }"

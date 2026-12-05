@@ -1,6 +1,7 @@
 // Highlights and margin notes on the book page. Ones whose chapter couldn't be found (some imported
 // from Apple Books) are marked "not placed".
 
+import SharedUI
 import StacksKit
 import SwiftUI
 
@@ -30,7 +31,7 @@ struct AnnotationsList: View {
     private func row(_ a: Annotation) -> some View {
         HStack(alignment: .top, spacing: 10) {
             RoundedRectangle(cornerRadius: 2)
-                .fill(Color(hex: Palette.highlight[a.color] ?? Palette.midnight.accent))
+                .fill(a.color.extra)
                 .frame(width: 4)
             VStack(alignment: .leading, spacing: 4) {
                 Text(a.text).font(.system(.callout, design: .serif)).foregroundStyle(Ink.text)

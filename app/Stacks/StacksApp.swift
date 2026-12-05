@@ -1,3 +1,4 @@
+import SharedUI
 import StacksKit
 import SwiftUI
 
@@ -10,9 +11,10 @@ struct StacksApp: App {
         WindowGroup {
             LibraryView()
                 .environment(model)
+                // The Stacks theme is Night in dark and Paper in light. The library is always Night; the reader
+                // sets its own theme (ReaderSettings.look).
+                .sharedTheme(.stacks)
                 .preferredColorScheme(.dark)
-                .tint(Ink.sun)
-                .background(Ink.bg.ignoresSafeArea())
                 .task { await model.sync() }
                 .onOpenURL { url in
                     if url.isFileURL { Task { await model.importFile(url) } }
