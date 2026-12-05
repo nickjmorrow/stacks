@@ -14,6 +14,7 @@ struct ReaderScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
     @Environment(\.scenePhase) private var phase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let book: LibraryBook
     /// Open here instead of the last position (a highlight tapped in the book's list).
     var startAt: StacksKit.JSONValue?
@@ -42,6 +43,7 @@ struct ReaderScreen: View {
     @State private var movedAt: Int64 = 0
 
     private var look: ReaderLook { settings.look(dark: scheme == .dark) }
+    private var chromeMotion: Animation { Motion.resolved(Motion.standard, reduceMotion: reduceMotion) }
 
     var body: some View {
         ZStack {
@@ -49,7 +51,7 @@ struct ReaderScreen: View {
             if let controller {
                 ReaderHost(controller: controller).ignoresSafeArea().id(ObjectIdentifier(controller))
             } else if let failure {
-                ContentUnavailableView("Couldn't open this book", systemImage: "exclamationmark.triangle", description: Text(failure))
+                EmptyState("Couldn't open this book", systemImage: "exclamationmark.triangle", message: failure)
             } else {
                 ProgressView()
             }
@@ -82,8 +84,8 @@ struct ReaderScreen: View {
                 controller?.apply(settings: s, dark: scheme == .dark)
             }
         }
-        .sheet(isPresented: $showSettings) { ReaderSettingsView(settings: $settings, isPDF: book.format == .pdf) }
-        .sheet(isPresented: $showContents) { contentsList }
+        .sheet(isPresented: $showSettings) { ReaderSettingsView(settings: $settings, isPDF: book.format == .pdf).sharedTheme(.stacks) }
+        .sheet(isPresented: $showContents) { contentsList.sharedTheme(.stacks) }
         .alert("Mark as read?", isPresented: $markRead) {
             Button("Mark as read") { model.setStatus(book, .done) }
             Button("Not yet", role: .cancel) {}
@@ -105,20 +107,20 @@ struct ReaderScreen: View {
 
     private var chromeOverlay: some View {
         VStack {
-            HStack(spacing: 16) {
+            HStack(spacing: Space.l) {
                 Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Close")
-                Text(book.name).font(.headline).lineLimit(1).frame(maxWidth: .infinity)
+                Text(book.name).textRole(.headline).lineLimit(1).frame(maxWidth: .infinity)
                 Button { showContents = true } label: { Image(systemName: "list.bullet") }.accessibilityLabel("Contents")
                 Button { showSettings = true } label: { Image(systemName: "textformat.size") }.accessibilityLabel("Reading settings")
             }
-            .padding()
+            .padding(Space.l)
             .background(.ultraThinMaterial)
             Spacer()
             HStack {
                 ProgressView(value: progression).tint(ThemeColor.accent)
-                Text("\(Int((progression * 100).rounded()))%").font(.caption.monospacedDigit())
+                Text("\(Int((progression * 100).rounded()))%").textRole(.figureSmall)
             }
-            .padding()
+            .padding(Space.l)
             .background(.ultraThinMaterial)
         }
         .foregroundStyle(ThemeColor.text)
@@ -129,19 +131,20 @@ struct ReaderScreen: View {
             Spacer()
             HStack {
                 Text("Pick up where you were on \(p.device.split(separator: "-").first.map(String.init) ?? "another device"): \(Int((p.progression * 100).rounded()))%?")
-                    .font(.subheadline)
+                    .textRole(.secondary)
                 Spacer()
                 Button("Jump") {
                     if let l = try? ReadiumShared.Locator(jsonString: p.locator.jsonString()) { Task { await controller?.go(to: l) } }
                     offer = nil
                 }
+                .buttonStyle(.primary(compact: true))
                 Button { offer = nil } label: { Image(systemName: "xmark") }.accessibilityLabel("Dismiss")
             }
-            .padding()
+            .padding(Space.l)
             .background(ThemeColor.raised, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
             .foregroundStyle(ThemeColor.text)
-            .padding()
-            .padding(.bottom, 50)
+            .padding(Space.l)
+            .padding(.bottom, Target.minimum)
         }
     }
 
@@ -152,7 +155,9 @@ struct ReaderScreen: View {
                     showContents = false
                     Task { await controller?.go(to: link) }
                 }
+                .listRowBackground(ThemeColor.card.view)
             }
+            .listSurface()
             .navigationTitle("Contents")
         }
     }
@@ -195,7 +200,7 @@ struct ReaderScreen: View {
             progression = start?.progression ?? initial?.locations.totalProgression ?? 0
             offer = furthest
             tracker = SessionTracker(bookId: book.bookId, device: model.device, start: progression, at: Date())
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { withAnimation { chrome = false } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { withAnimation(chromeMotion) { chrome = false } }
         } else {
             return
         }
@@ -210,7 +215,7 @@ struct ReaderScreen: View {
         do {
             let c = try makeBookReader(publication: publication, initialLocation: locator, settings: settings, dark: scheme == .dark)
             c.onLocation = { locator in record(locator) }
-            c.onTap = { withAnimation(.easeOut(duration: 0.2)) { chrome.toggle() } }
+            c.onTap = { withAnimation(chromeMotion) { chrome.toggle() } }
             c.onAnnotate = { locator, text, kind, note in annotate(locator, text: text, kind: kind, note: note) }
             c.onAnnotationTapped = { id in tappedAnnotation = try? model.store.annotation(id: id) }
             skipNextLocation = true

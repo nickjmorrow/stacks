@@ -1,3 +1,4 @@
+import SharedUI
 import StacksKit
 import SwiftUI
 import UIKit
@@ -38,7 +39,7 @@ struct ReadingWidgetView: View {
             .accessibilityLabel(book.name)
         } else {
             Text("Pick a book in Stacks")
-                .font(.system(size: 11, design: .serif).italic())
+                .font(.drawing(size: 11, design: .serif).italic())
                 .foregroundStyle(Plate.muted)
                 .multilineTextAlignment(.center)
                 .padding(8)
@@ -56,7 +57,7 @@ struct ReadingWidgetView: View {
         return ZStack(alignment: .topLeading) {
             Flame().position(x: 130, y: oy + 38)
             Text(streakText)
-                .font(.system(size: 26, weight: .semibold, design: .serif))
+                .font(.drawing(size: 26, weight: .semibold, design: .serif))
                 .monospacedDigit()
                 .foregroundStyle(Plate.bone)
                 .lineLimit(1)
@@ -64,7 +65,7 @@ struct ReadingWidgetView: View {
                 .frame(width: max(w - 30 - 146, 0), alignment: .leading)
                 .onBaseline(x: 146, y: oy + 46)
             Text("\(minutes) of \(summary.goalMinutes) min today")
-                .font(.system(size: 12, design: .serif).italic())
+                .font(.drawing(size: 12, design: .serif).italic())
                 .foregroundStyle(Plate.muted)
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -87,7 +88,7 @@ struct ReadingWidgetView: View {
                 let x = start + CGFloat(i) * step
                 WeekNode(day: day).position(x: x, y: oy + 104)
                 Text(day.letter)
-                    .font(.system(size: 8.5))
+                    .font(.drawing(size: 8.5))
                     .foregroundStyle(day.isToday ? Plate.bone : Plate.muted)
                     .fixedSize()
                     .onBaseline(x: x, y: oy + 124, centered: true)
@@ -154,7 +155,7 @@ private struct FlameShape: Shape {
 private struct CoverPlate: ViewModifier {
     func body(content: Content) -> some View {
         content
-            .overlay(RoundedRectangle(cornerRadius: 2).stroke(Plate.brass, lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: Radius.xxs, style: .continuous).stroke(Plate.brass, lineWidth: 1))
             .overlay(CornerBrackets().stroke(Plate.brass, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round)))
     }
 }
@@ -203,7 +204,7 @@ struct WidgetCover: View {
             }
         }
         .frame(width: Self.size.width, height: Self.size.height)
-        .clipShape(RoundedRectangle(cornerRadius: 2))
+        .clipShape(RoundedRectangle(cornerRadius: Radius.xxs, style: .continuous))
         .modifier(CoverPlate())
     }
 
@@ -211,13 +212,13 @@ struct WidgetCover: View {
         VStack(alignment: .leading, spacing: 4) {
             Rectangle().fill(Plate.brass).frame(width: 16, height: 1)
             Text(book.name)
-                .font(.system(size: 9, weight: .semibold, design: .serif))
+                .font(.drawing(size: 9, weight: .semibold, design: .serif))
                 .foregroundStyle(Plate.bone)
                 .lineLimit(5)
                 .minimumScaleFactor(0.7)
             Spacer(minLength: 0)
             if let author = book.author {
-                Text(author).font(.system(size: 7, design: .serif).italic()).foregroundStyle(Plate.muted).lineLimit(2)
+                Text(author).font(.drawing(size: 7, design: .serif).italic()).foregroundStyle(Plate.muted).lineLimit(2)
             }
         }
         .padding(8)

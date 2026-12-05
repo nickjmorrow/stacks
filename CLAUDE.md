@@ -15,9 +15,10 @@ Everything about a book is tracked solely in Stacks: status, rating, tags (and t
 
 ## Code
 - Node 26 runs TypeScript directly: relative `.ts` imports, erasable syntax only (no enums or parameter properties).
-- Before calling a change done, run `scripts/check` (Biome lint and format, SwiftFormat and SwiftLint, types, the server and StacksKit tests, the iPhone/iPad and Mac builds; CI runs the same script). `scripts/check --fast` stops after types; `pnpm fix` applies Biome's formatting and safe fixes, `swiftformat .` fixes Swift formatting. Reformat-only commits go in `.git-blame-ignore-revs`. Rules: `biome.json`, `.swiftformat`, `.swiftlint.yml` (tests may force-try: `app/StacksKit/Tests/.swiftlint.yml`).
+- Before calling a change done, run `scripts/check` (Biome lint and format, SwiftFormat and SwiftLint, the SharedUI lint, types, the server and StacksKit tests, the iPhone/iPad and Mac builds; CI runs the same script). `scripts/check --fast` stops after types; `pnpm fix` applies Biome's formatting and safe fixes, `swiftformat .` fixes Swift formatting. Reformat-only commits go in `.git-blame-ignore-revs`. Rules: `biome.json`, `.swiftformat`, `.swiftlint.yml` (tests may force-try: `app/StacksKit/Tests/.swiftlint.yml`).
 - `pnpm test`, `pnpm typecheck`. Grimoire tests use temporary graphs through `grim` (`~/.local/bin/grim`); never point tests at a real graph.
 - Swift: `cd app/StacksKit && swift test` for the package tests.
+- App UI is built with SharedUI (theme `.stacks`: Night in dark, Paper in light). Before writing any SwiftUI, read its `AGENTS.md` (github.com/nickjmorrow/shared-ui): colors are `ThemeColor` roles, text is `.textRole`, spacing and radii are `Space` and `Radius`, and its components come first. `scripts/check` runs its lint (`lint/shared-ui/`, never edited here; rerun SharedUI's `lint/sync` after changing the version in `app/project.yml`); `lint/suppressions.allow` lists the few exceptions, each with a reason.
 - Machine-specific values live in the gitignored `.env` (see `.env.example`): read by `app/generate-project.sh` and the `ops/` scripts.
 
 ## Build and deploy (after every finished app change)

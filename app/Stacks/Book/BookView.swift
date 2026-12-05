@@ -1,6 +1,7 @@
 // One book: its looked-up facts, what the reader thinks of it (every change saves at once), its highlights
 // and notes, and the Read button.
 
+import SharedUI
 import StacksKit
 import SwiftUI
 
@@ -15,22 +16,22 @@ struct BookView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                HStack(alignment: .top, spacing: 16) {
+            VStack(alignment: .leading, spacing: Space.l) {
+                HStack(alignment: .top, spacing: Space.l) {
                     CoverView(book: book, url: model.coverURL(book), width: 120)
-                    VStack(alignment: .leading, spacing: 6) {
+                    VStack(alignment: .leading, spacing: Space.s) {
                         Text(book.name)
                             .font(.system(.title2, design: .serif).weight(.semibold))
-                            .foregroundStyle(Ink.text)
-                        Text(byline(book)).foregroundStyle(Ink.dim)
+                            .foregroundStyle(ThemeColor.text)
+                        Text(byline(book)).textRole(.body).foregroundStyle(ThemeColor.dim)
                         if let genre = book.genre, !genre.isEmpty {
-                            Text(genre.joined(separator: ", ")).font(.subheadline).foregroundStyle(Ink.faint)
+                            Text(genre.joined(separator: ", ")).textRole(.secondary).foregroundStyle(ThemeColor.dim)
                         }
-                        if let progress = book.progress { Text(progress).font(.subheadline).foregroundStyle(Ink.faint) }
+                        if let progress = book.progress { Text(progress).textRole(.figureSecondary).foregroundStyle(ThemeColor.dim) }
                     }
                 }
                 if let summary = book.summary {
-                    Text(summary).font(.system(.body, design: .serif)).foregroundStyle(Ink.text)
+                    Text(summary).font(.system(.body, design: .serif)).foregroundStyle(ThemeColor.text)
                 }
 
                 readButton
@@ -40,21 +41,21 @@ struct BookView: View {
                 }
                 .pickerStyle(.segmented)
 
-                HStack(spacing: 6) {
+                HStack(spacing: Space.s) {
                     ForEach(1...5, id: \.self) { i in
                         Button {
                             model.setRating(book, book.rating == i ? nil : i)
                         } label: {
                             Image(systemName: i <= (book.rating ?? 0) ? "star.fill" : "star")
                                 .font(.title2)
-                                .foregroundStyle(i <= (book.rating ?? 0) ? Ink.sun : Ink.faint)
+                                .foregroundStyle(i <= (book.rating ?? 0) ? ThemeColor.accent : ThemeColor.faint)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("\(i) stars")
                     }
                     if let finished = book.finished {
                         Spacer()
-                        Text("Finished \(finished)").font(.subheadline).foregroundStyle(Ink.dim)
+                        Text("Finished \(finished)").textRole(.secondary).foregroundStyle(ThemeColor.dim)
                     }
                 }
 
@@ -65,7 +66,7 @@ struct BookView: View {
                         .multilineTextAlignment(.trailing)
                         .onSubmit { model.setRec(book, rec) }
                 }
-                .foregroundStyle(Ink.dim)
+                .foregroundStyle(ThemeColor.dim)
 
                 AnnotationsList(book: book) { a in
                     guard model.localFile(book) != nil else { return }
@@ -74,12 +75,12 @@ struct BookView: View {
                 }
 
                 if book.pendingEdit {
-                    Label("Waiting to reach Grimoire", systemImage: "clock").font(.caption).foregroundStyle(Ink.faint)
+                    Label("Waiting to reach Grimoire", systemImage: "clock").textRole(.caption).foregroundStyle(ThemeColor.dim)
                 }
             }
-            .padding()
+            .padding(Space.l)
         }
-        .background(Ink.bg)
+        .screenSurface()
         .navigationTitle(book.name)
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
@@ -93,7 +94,7 @@ struct BookView: View {
         .onChange(of: model.readRequest) { openRequested() }
         // Presented content gets the model passed in: on Mac the reader's cover didn't inherit it and crashed.
         .fullScreenCover(isPresented: $reading) { ReaderScreen(book: book, startAt: startAt).environment(model) }
-        .sheet(isPresented: $editingTags) { TagPicker(book: book).environment(model) }
+        .sheet(isPresented: $editingTags) { TagPicker(book: book).environment(model).sharedTheme(.stacks) }
     }
 
     /// A stacks://book link asked for this book: open the reader if the file is here, else just show the page.
@@ -113,9 +114,9 @@ struct BookView: View {
         let local = model.localFile(book)
         if local == nil && model.couldNotDownload(book) {
             HStack {
-                Label("Couldn't download", systemImage: "exclamationmark.triangle").foregroundStyle(Ink.dim)
+                Label("Couldn't download", systemImage: "exclamationmark.triangle").foregroundStyle(ThemeColor.warning)
                 Spacer()
-                Button("Try again") { model.retryDownload(book) }
+                Button("Try again") { model.retryDownload(book) }.buttonStyle(.secondary(fills: false))
             }
         } else {
             readButtonCore(local)
@@ -128,30 +129,25 @@ struct BookView: View {
             reading = true
         } label: {
             Label(local == nil ? "Downloading…" : "Read", systemImage: "book")
-                .font(.headline)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 10)
         }
-        .buttonStyle(.borderedProminent)
-        .tint(Ink.sun)
-        .foregroundStyle(Ink.bg)
+        .buttonStyle(.primary)
         .disabled(local == nil)
     }
 
     private var tagsSection: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Space.s) {
             HStack {
-                Text("Tags").font(.headline).foregroundStyle(Ink.text)
+                SectionLabel("Tags")
                 Spacer()
-                Button("Edit") { editingTags = true }.font(.subheadline)
+                Button("Edit") { editingTags = true }.textRole(.secondary)
             }
             if book.tags.isEmpty {
-                Text("None").foregroundStyle(Ink.faint)
+                Text("None").textRole(.body).foregroundStyle(ThemeColor.dim)
             } else {
                 ForEach(book.tags, id: \.self) { tag in
                     HStack {
-                        Text(model.groupOf(tag: tag)).font(.caption).foregroundStyle(Ink.faint).frame(width: 64, alignment: .leading)
-                        Text(tag).foregroundStyle(Ink.text)
+                        Text(model.groupOf(tag: tag)).textRole(.caption).foregroundStyle(ThemeColor.dim).frame(width: 64, alignment: .leading)
+                        Text(tag).textRole(.body).foregroundStyle(ThemeColor.text)
                     }
                 }
             }
@@ -180,6 +176,7 @@ struct TagPicker: View {
                         }
                     }
                 }
+                .listRowBackground(ThemeColor.card.view)
                 ForEach(model.groups, id: \.name) { group in
                     Section(group.name) {
                         ForEach(group.tags, id: \.self) { tag in
@@ -187,15 +184,18 @@ struct TagPicker: View {
                                 if picked.contains(tag) { picked.remove(tag) } else { picked.insert(tag) }
                             } label: {
                                 HStack {
-                                    Text(tag).foregroundStyle(Ink.text)
+                                    Text(tag).foregroundStyle(ThemeColor.text)
                                     Spacer()
-                                    if picked.contains(tag) { Image(systemName: "checkmark").foregroundStyle(Ink.sun) }
+                                    if picked.contains(tag) { Image(systemName: "checkmark").foregroundStyle(ThemeColor.accent) }
                                 }
                             }
+                            .accessibilityAddTraits(picked.contains(tag) ? .isSelected : [])
                         }
                     }
+                    .listRowBackground(ThemeColor.card.view)
                 }
             }
+            .listSurface()
             .navigationTitle("Tags")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }

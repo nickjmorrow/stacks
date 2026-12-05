@@ -13,30 +13,30 @@ struct AnnotationsList: View {
 
     var body: some View {
         let items = model.annotations(book)
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Highlights & notes").font(.headline).foregroundStyle(Ink.text)
+        VStack(alignment: .leading, spacing: Space.m) {
+            SectionLabel("Highlights & notes", count: items.isEmpty ? nil : items.count)
             if items.isEmpty {
                 Text(book.format == .pdf ? "Highlights work in EPUBs only for now." : "None yet. Select text while reading to add one.")
-                    .font(.subheadline)
-                    .foregroundStyle(Ink.faint)
+                    .textRole(.secondary)
+                    .foregroundStyle(ThemeColor.dim)
             }
             ForEach(items) { a in
                 Button { open(a) } label: { row(a) }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pressable)
                     .disabled(!a.isPlaced)
             }
         }
     }
 
     private func row(_ a: Annotation) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            RoundedRectangle(cornerRadius: 2)
+        HStack(alignment: .top, spacing: Space.m) {
+            RoundedRectangle(cornerRadius: Radius.xxs, style: .continuous)
                 .fill(a.color.extra)
-                .frame(width: 4)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(a.text).font(.system(.callout, design: .serif)).foregroundStyle(Ink.text)
-                if let note = a.note { Text(note).font(.callout).foregroundStyle(Ink.dim) }
-                if !a.isPlaced { Text("Not placed in the book (its place didn't come over from Apple Books)").font(.caption).foregroundStyle(Ink.faint) }
+                .frame(width: Space.xs)
+            VStack(alignment: .leading, spacing: Space.xs) {
+                Text(a.text).font(.system(.callout, design: .serif)).foregroundStyle(ThemeColor.text)
+                if let note = a.note { Text(note).textRole(.callout).foregroundStyle(ThemeColor.dim) }
+                if !a.isPlaced { Text("Not placed in the book (its place didn't come over from Apple Books)").textRole(.caption).foregroundStyle(ThemeColor.dim) }
             }
             Spacer(minLength: 0)
         }

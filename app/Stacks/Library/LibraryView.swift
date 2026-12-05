@@ -1,5 +1,6 @@
 // The library: Reading Now, filters, and the table. The open book is pushed over it.
 
+import SharedUI
 import StacksKit
 import SwiftUI
 
@@ -25,7 +26,7 @@ struct LibraryView: View {
                     BookView(book: book).id(book.bookId)
                 }
         }
-        .background(Ink.bg)
+        .screenSurface()
     }
 
     private var chrome: some View {
@@ -50,22 +51,19 @@ struct LibraryView: View {
                 #endif
             }
             .refreshable { await model.sync() }
-            .background(Ink.bg)
-            .toolbarBackground(Ink.bg, for: .navigationBar)
+            .screenSurface()
+            .toolbarBackground(ThemeColor.background, for: .navigationBar)
             .sheet(isPresented: Bindable(model).showingSettings) { SettingsView().environment(model) }
     }
 
     @ViewBuilder private var content: some View {
         @Bindable var model = model
         if model.library == nil {
-            ContentUnavailableView {
-                Label(model.offline ? "Can't reach the server" : "Loading your books", systemImage: "books.vertical")
-            } description: {
-                Text(model.offline ? "Stacks needs Tailscale on to reach \(model.serverURL) the first time." : "")
-            }
+            EmptyState(model.offline ? "Can't reach the server" : "Loading your books", systemImage: "books.vertical",
+                       message: model.offline ? "Stacks needs Tailscale on to reach \(model.serverURL) the first time." : nil)
         } else if model.books.isEmpty {
-            ContentUnavailableView("No books yet", systemImage: "books.vertical",
-                                   description: Text("Your books appear here once they've been added on the server."))
+            EmptyState("No books yet", systemImage: "books.vertical",
+                       message: "Your books appear here once they've been added on the server.")
         } else {
             VStack(spacing: 0) {
                 header
@@ -76,39 +74,39 @@ struct LibraryView: View {
 
     @ViewBuilder private var header: some View {
         if showsWall {
-            VStack(alignment: .leading, spacing: 10) {
-                SyncLine().padding(.horizontal, 12)
+            VStack(alignment: .leading, spacing: Space.m) {
+                SyncLine().padding(.horizontal, Space.m)
                 FilterBar()
             }
-            .padding(.top, 4)
-            .padding(.bottom, 6)
+            .padding(.top, Space.xs)
+            .padding(.bottom, Space.s)
         } else {
             listHeader
         }
     }
 
     private var listHeader: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Space.m) {
             SyncLine()
             if !model.filter.isActive && !model.readingNow.isEmpty {
-                Text("Reading now").font(.headline).foregroundStyle(Ink.text).padding(.horizontal)
+                SectionLabel("Reading now").padding(.horizontal, Space.l)
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 12) {
+                    HStack(spacing: Space.m) {
                         ForEach(model.readingNow) { book in
                             Button { model.selected = book.bookId } label: {
                                 CoverView(book: book, url: model.coverURL(book), width: 84)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.pressable)
                             .accessibilityLabel(book.name)
                         }
                     }
-                    .padding(.horizontal)
+                    .padding(.horizontal, Space.l)
                 }
             }
             FilterBar()
-            Text("\(model.shown.count) books").font(.caption).foregroundStyle(Ink.faint).padding(.horizontal)
+            Text("\(model.shown.count) books").textRole(.figureSmall).foregroundStyle(ThemeColor.dim).padding(.horizontal, Space.l)
         }
-        .padding(.vertical, 8)
+        .padding(.vertical, Space.s)
     }
 }
 
@@ -119,16 +117,16 @@ struct SyncLine: View {
     var body: some View {
         let parts: [String] = [
             model.offline ? "Offline" : nil,
-            model.offline || model.syncError != nil ? model.lastSynced.map { "synced \($0.formatted(.relative(presentation: .named)))" } : nil,
+            model.offline || model.syncError != nil ? model.lastSynced.map { "synced \(DisplayFormat.ago($0))" } : nil,
             model.syncError.map { "Sync problem: \($0)" },
             model.notice,
             model.downloadProgress.map { "Downloading \($0.done) of \($0.total)" },
         ].compactMap { $0 }
         if !parts.isEmpty {
-            Text(parts.joined(separator: " · "))
-                .font(.caption)
-                .foregroundStyle(model.syncError == nil ? Ink.dim : Ink.danger)
-                .padding(.horizontal)
+            Label(DisplayFormat.summary(parts), systemImage: model.syncError == nil ? "arrow.triangle.2.circlepath" : "exclamationmark.triangle")
+                .textRole(.caption)
+                .foregroundStyle(model.syncError == nil ? ThemeColor.dim : ThemeColor.danger)
+                .padding(.horizontal, Space.l)
         }
     }
 }

@@ -1,6 +1,6 @@
 # Lint for mistakes, not style: SwiftFormat owns layout. Short names (db, op, w) and long lines are this codebase's style.
 included: [app]
-excluded: ["**/.build", "**/*.noindex", app/Stacks.xcodeproj]
+excluded: ["**/.build", "**/*.noindex", app/Stacks.xcodeproj, lint/shared-ui]
 disabled_rules:
   - identifier_name
   - line_length

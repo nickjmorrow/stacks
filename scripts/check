@@ -18,6 +18,9 @@ swiftformat --lint --quiet .
 step "Swift lint (SwiftLint)"
 swiftlint lint --quiet
 
+step "SharedUI lint rules and suppressions"
+lint/shared-ui/shared-ui-lint app/Stacks app/StacksWidget app/StacksShare
+
 step "Types"
 pnpm exec tsc --noEmit
 

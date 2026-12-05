@@ -23,7 +23,7 @@ packages:
   # moving to a newer version, run its lint/sync on this repo.
   SharedUI:
     url: https://github.com/nickjmorrow/shared-ui
-    exactVersion: 0.4.0
+    exactVersion: 0.5.0
 targets:
   Stacks:
     type: application
@@ -151,3 +151,4 @@ targets:
         com.apple.security.application-groups: [group.com.nicholai.stacks]
     dependencies:
       - package: StacksKit
+      - package: SharedUI

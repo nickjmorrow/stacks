@@ -1,15 +1,8 @@
 // The widget's look: the "engraved plate" home-screen theme its widgets share (tokens and frame).
-// The app itself uses SharedUI's Stacks theme; the plate's colors are the home-screen icons', and that theme has none for them yet.
+// Its colors are in PlateColors.swift; its type is set to the plate (Font.drawing), not to text roles.
 
+import SharedUI
 import SwiftUI
-
-enum Plate {
-    static let ink = Color(plate: 0x33290F)
-    static let brass = Color(plate: 0xC9A85C)
-    static let bone = Color(plate: 0xE8DCC0)
-    static let muted = Color(plate: 0x8D8A80)
-    static let ember = Color(plate: 0xCF6F45)
-}
 
 /// The shared frame: a brass hairline rounded rectangle inset 7pt, with a dot on each side 23pt from top and bottom.
 struct PlateFrame: View {
@@ -17,7 +10,7 @@ struct PlateFrame: View {
         GeometryReader { geo in
             let w = geo.size.width, h = geo.size.height
             ZStack {
-                RoundedRectangle(cornerRadius: 16)
+                RoundedRectangle(cornerRadius: Radius.widgetInset, style: .continuous)
                     .stroke(Plate.brass, lineWidth: 0.6)
                     .frame(width: w - 14, height: h - 14)
                     .position(x: w / 2, y: h / 2)
@@ -49,11 +42,5 @@ struct PlateDivider: View {
                 .frame(height: height + 2.6)
         }
         .frame(width: 2.6, height: height + 2.6)
-    }
-}
-
-private extension Color {
-    init(plate hex: UInt32) {
-        self.init(red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
     }
 }

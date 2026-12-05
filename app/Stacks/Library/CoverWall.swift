@@ -1,6 +1,7 @@
 // The library as a wall of covers, banded by status: current reads first and larger, then dense bands with no
 // captions. Hovering a cover lifts it, shows its title and author, and dims the rest of its band.
 
+import SharedUI
 import StacksKit
 import SwiftUI
 
@@ -31,12 +32,12 @@ struct CoverWall: View {
                     }
                 }
                 if bands.isEmpty {
-                    ContentUnavailableView.search(text: model.filter.search)
+                    EmptyState("No books match", systemImage: "magnifyingglass", message: "Try another search, or clear the filters.")
                         .frame(maxWidth: .infinity, minHeight: 300)
                 }
             }
-            .padding(.horizontal, 28)
-            .padding(.bottom, 40)
+            .padding(.horizontal, Space.xl)
+            .padding(.bottom, Space.xxl)
         }
         .scrollContentBackground(.hidden)
     }
@@ -58,14 +59,15 @@ private struct BandHeader: View {
     let count: Int
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Text(title).font(.custom("Literata", size: 22, relativeTo: .title2).weight(.semibold)).foregroundStyle(Ink.text)
-            Text("\(count)").font(.subheadline.monospacedDigit()).foregroundStyle(Ink.faint)
+        HStack(alignment: .firstTextBaseline, spacing: Space.m) {
+            Text(title).font(.custom("Literata", size: 22, relativeTo: .title2).weight(.semibold)).foregroundStyle(ThemeColor.text)
+                .accessibilityAddTraits(.isHeader)
+            Text("\(count)").textRole(.figureSecondary).foregroundStyle(ThemeColor.dim)
             Spacer()
         }
-        .padding(.top, 14)
-        .padding(.bottom, 12)
-        .background(Ink.bg)
+        .padding(.top, Space.l)
+        .padding(.bottom, Space.m)
+        .background(ThemeColor.background)
     }
 }
 
@@ -83,17 +85,17 @@ private struct WallCover: View {
         Button { model.selected = book.bookId } label: {
             CoverView(book: book, url: model.coverURL(book), fill: true)
                 .overlay(alignment: .bottom) {
-                    if isHovered { caption.transition(.move(edge: .bottom).combined(with: .opacity)) }
+                    if isHovered { caption.enters(from: .bottom) }
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 4))
-                .shadow(color: .black.opacity(isHovered ? 0.7 : 0.45), radius: isHovered ? 14 : 4, y: isHovered ? 8 : 2)
+                .clipShape(RoundedRectangle(cornerRadius: Radius.xs, style: .continuous))
+                .shadow(color: ThemeOverlay.shadowColor, radius: isHovered ? 14 : 4, y: isHovered ? 8 : 2)
                 .scaleEffect(isHovered && !reduceMotion ? 1.06 : 1)
                 .opacity(dimmed ? 0.42 : 1)
                 .zIndex(isHovered ? 1 : 0)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
         .onHover { inside in
-            withAnimation(.spring(duration: 0.28, bounce: 0.12)) {
+            withAnimation(Motion.resolved(Motion.standard, reduceMotion: reduceMotion)) {
                 if inside { hovered = book.bookId } else if hovered == book.bookId { hovered = nil }
             }
         }
@@ -102,19 +104,18 @@ private struct WallCover: View {
     }
 
     private var caption: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: Space.xxs) {
             Text(book.name)
                 .font(.custom("Literata", size: 13, relativeTo: .footnote).weight(.semibold))
-                .foregroundStyle(Ink.text)
+                .foregroundStyle(ThemeColor.text)
                 .lineLimit(3)
             if let author = book.author {
-                Text(author).font(.caption2).foregroundStyle(Ink.dim).lineLimit(1)
+                Text(author).textRole(.fine).foregroundStyle(ThemeColor.dim).lineLimit(1)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 7)
-        .background(Ink.bg.opacity(0.92))
+        .padding(Space.s)
+        .background(ThemeColor.background.opacity(0.92))
     }
 }
 
@@ -128,7 +129,7 @@ private struct ReadingBand: View {
                   alignment: .leading, spacing: 24) {
             ForEach(books) { book in
                 Button { model.selected = book.bookId } label: { row(book) }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pressable)
                     .contextMenu { BookMenu(book: book) }
             }
         }
@@ -137,22 +138,22 @@ private struct ReadingBand: View {
     private func row(_ book: LibraryBook) -> some View {
         HStack(alignment: .top, spacing: 18) {
             CoverView(book: book, url: model.coverURL(book), width: 112)
-                .shadow(color: .black.opacity(0.5), radius: 8, y: 4)
-            VStack(alignment: .leading, spacing: 6) {
+                .shadow(color: ThemeOverlay.shadowColor, radius: 8, y: 4)
+            VStack(alignment: .leading, spacing: Space.s) {
                 Text(book.name)
                     .font(.custom("Literata", size: 20, relativeTo: .title3).weight(.semibold))
-                    .foregroundStyle(Ink.text)
+                    .foregroundStyle(ThemeColor.text)
                     .lineLimit(3)
                     .multilineTextAlignment(.leading)
                 if let author = book.author {
-                    Text(author).font(.subheadline).foregroundStyle(Ink.dim)
+                    Text(author).textRole(.secondary).foregroundStyle(ThemeColor.dim)
                 }
-                Spacer(minLength: 8)
+                Spacer(minLength: Space.s)
                 if let p = progress(book) {
                     ProgressLine(value: p)
                 }
             }
-            .padding(.vertical, 4)
+            .padding(.vertical, Space.xs)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(height: 168)
@@ -169,15 +170,15 @@ private struct ProgressLine: View {
     let value: Double
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Space.s) {
             GeometryReader { g in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Ink.line)
-                    Capsule().fill(Ink.sun).frame(width: max(3, g.size.width * value))
+                    Capsule().fill(ThemeColor.line)
+                    Capsule().fill(ThemeColor.accent).frame(width: max(3, g.size.width * value))
                 }
             }
             .frame(height: 3)
-            Text("\(Int((value * 100).rounded()))% read").font(.caption.monospacedDigit()).foregroundStyle(Ink.faint)
+            Text("\(Int((value * 100).rounded()))% read").textRole(.figureSmall).foregroundStyle(ThemeColor.dim)
         }
         .frame(maxWidth: 220)
         .accessibilityElement(children: .combine)

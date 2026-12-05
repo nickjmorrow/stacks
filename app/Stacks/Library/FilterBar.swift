@@ -1,5 +1,6 @@
 // Status, one menu per tag group, and sort.
 
+import SharedUI
 import StacksKit
 import SwiftUI
 
@@ -9,7 +10,7 @@ struct FilterBar: View {
     var body: some View {
         @Bindable var model = model
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
+            HStack(spacing: Space.s) {
                 Menu {
                     ForEach(BookStatus.allCases, id: \.self) { s in
                         Toggle(s.bandTitle, isOn: Binding(
@@ -37,8 +38,8 @@ struct FilterBar: View {
                         Pill(title: group.name, picked: (model.filter.tagsByGroup[group.name] ?? []).sorted())
                     }
                     .menuIndicator(.hidden)
-                .menuStyle(.button)
-                .buttonStyle(.plain)
+                    .menuStyle(.button)
+                    .buttonStyle(.plain)
                 }
                 if model.filter.isActive {
                     Button("Clear") {
@@ -47,26 +48,26 @@ struct FilterBar: View {
                         model.filter.search = ""
                     }
                     .buttonStyle(.plain)
-                    .font(.subheadline)
-                    .foregroundStyle(Ink.sun)
-                    .padding(.leading, 6)
+                    .textRole(.secondary)
+                    .foregroundStyle(ThemeColor.accent)
+                    .padding(.leading, Space.s)
                 }
-                Spacer(minLength: 16)
+                Spacer(minLength: Space.l)
                 Menu {
                     Picker("Sort", selection: $model.filter.sort) {
                         ForEach(LibraryFilter.Sort.allCases, id: \.self) { Text($0.label).tag($0) }
                     }
                 } label: {
                     Label(model.filter.sort.label, systemImage: "arrow.up.arrow.down")
-                        .font(.subheadline)
-                        .foregroundStyle(Ink.dim)
+                        .textRole(.secondary)
+                        .foregroundStyle(ThemeColor.dim)
                 }
                 .menuIndicator(.hidden)
                 .menuStyle(.button)
                 .buttonStyle(.plain)
                 .fixedSize()
             }
-            .padding(.horizontal, 28)
+            .padding(.horizontal, Space.xl)
         }
     }
 }
@@ -85,16 +86,7 @@ struct Pill: View {
     }
 
     var body: some View {
-        HStack(spacing: 5) {
-            Text(text).lineLimit(1)
-            Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
-        }
-        .font(.subheadline)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-        .foregroundStyle(picked.isEmpty ? Ink.text : Ink.bg)
-        .background(picked.isEmpty ? Ink.surface : Ink.sun, in: Capsule())
-        .overlay(Capsule().stroke(picked.isEmpty ? Ink.line : .clear, lineWidth: 1))
-        .contentShape(Capsule())
+        Chip(text, systemImage: "chevron.down", tone: picked.isEmpty ? .neutral : .accent, filled: !picked.isEmpty, size: .large)
+            .contentShape(Capsule())
     }
 }
