@@ -93,10 +93,12 @@ final class AppModel {
         reshow()
     }
 
-    /// Where ops/provision-key.sh leaves a new key: the shared container on iPhone and iPad; on the Mac, Application
-    /// Support (the app isn't sandboxed, and writing into another app's group container from a shell needs a prompt).
+    /// Where ops/provision-key.sh leaves a new key: the app's Documents folder on iPhone and iPad (devicectl writes
+    /// there); on the Mac, Application Support (the app isn't sandboxed, and writing into another app's group container
+    /// from a shell needs a prompt). The shared container is checked too.
     private static func keyDrops(supportDir: URL) -> [URL] {
-        var drops = [supportDir.appendingPathComponent(DeviceKey.fileName)]
+        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        var drops = [supportDir.appendingPathComponent(DeviceKey.fileName), documents.appendingPathComponent(DeviceKey.fileName)]
         #if targetEnvironment(macCatalyst)
             let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             drops.append(appSupport.appendingPathComponent("Stacks", isDirectory: true).appendingPathComponent(DeviceKey.fileName))
