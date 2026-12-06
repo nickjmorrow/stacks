@@ -36,6 +36,6 @@ struct BookTable: View {
             }
             .width(min: 100, ideal: 220)
         }
-        .listSurface()
+        .sharedTable()
     }
 }

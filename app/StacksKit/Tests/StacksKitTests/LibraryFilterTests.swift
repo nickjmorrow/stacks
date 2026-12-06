@@ -63,6 +63,32 @@ let BOOKS = [
     #expect(f.apply(BOOKS, tags: TAGS).map(\.bookId) == ["4", "2", "3", "1"]) // by last name: Clear, García Márquez, Jackson, Stoker
 }
 
+@Test func sortDirectionFlipsTheOrderAndResetsWithANewSort() {
+    var f = LibraryFilter()
+    f.sort = .title
+    #expect(f.ascending)
+    let az = f.apply(BOOKS, tags: TAGS).map(\.bookId)
+    f.ascending = false
+    #expect(f.reversed)
+    #expect(f.apply(BOOKS, tags: TAGS).map(\.bookId) == az.reversed())
+    f.sort = .year
+    #expect(!f.reversed && !f.ascending)
+    #expect(f.apply(BOOKS, tags: TAGS).map(\.bookId) == ["2", "3", "1", "4"])
+    // Oldest first, and the book with no year still last.
+    f.ascending = true
+    #expect(f.apply(BOOKS, tags: TAGS).map(\.bookId) == ["1", "3", "2", "4"])
+}
+
+@Test func clearKeepsTheSort() {
+    var f = LibraryFilter()
+    f.sort = .author
+    f.search = "x"
+    f.statuses = [.done]
+    f.tagsByGroup = ["Vibe": ["Gothic"]]
+    f.clear()
+    #expect(!f.isActive && f.sort == .author)
+}
+
 @Test func readingNowIsBooksBeingReadMostRecentFirst() {
     #expect(LibraryFilter.readingNow(BOOKS).map(\.bookId) == ["2", "3"])
 }

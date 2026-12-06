@@ -16,19 +16,40 @@ public struct LibraryFilter: Equatable, Sendable {
             case .added: "Recently added"
             }
         }
+
+        /// Its usual direction: A to Z for names, newest or highest first for the rest.
+        public var naturallyAscending: Bool { self == .title || self == .author }
     }
 
     public var search = ""
     public var statuses: Set<BookStatus> = []
     /// Tag group name → picked tags. Two picks in one group mean either; picks across groups must all match.
     public var tagsByGroup: [String: Set<String>] = [:]
-    public var sort: Sort = .recentlyRead
+    /// Picking another sort starts it in its usual direction.
+    public var sort: Sort = .recentlyRead {
+        didSet { if sort != oldValue { reversed = false } }
+    }
+    /// The sort runs against its usual direction.
+    public var reversed = false
+
+    /// Which way the list runs, for a sort control's arrow: A to Z, oldest or lowest first when true.
+    public var ascending: Bool {
+        get { sort.naturallyAscending != reversed }
+        set { reversed = newValue != sort.naturallyAscending }
+    }
 
     public init() {}
 
     public static let otherGroup = "Other"
 
     public var isActive: Bool { !search.isEmpty || !statuses.isEmpty || tagsByGroup.values.contains { !$0.isEmpty } }
+
+    /// Drops the search and every filter; the sort stays.
+    public mutating func clear() {
+        search = ""
+        statuses = []
+        tagsByGroup = [:]
+    }
 
     /// The folded text a search matches against. Build it once per library change (folding is the slow part),
     /// then pass it to `apply` so typing only does substring checks.
@@ -58,16 +79,17 @@ public struct LibraryFilter: Equatable, Sendable {
 
     private func order(_ a: LibraryBook, _ b: LibraryBook) -> Bool {
         func titleKey(_ x: LibraryBook) -> String { Self.fold(x.name).replacing(#/^(the|a|an) /#, with: "") }
-        func lastName(_ x: LibraryBook) -> String {
-            guard let author = x.author else { return "\u{10FFFF}" }
+        func lastName(_ x: LibraryBook) -> String? {
+            guard let author = x.author else { return nil }
             let first = author.components(separatedBy: CharacterSet(charactersIn: ",&;")).first ?? author
             let parts = Self.fold(first).split(separator: " ")
             // "García Márquez" and other two-word surnames sort by the first of the last two words only when the name has 3+ words.
             return parts.count >= 3 ? parts.suffix(2).joined(separator: " ") : String(parts.last ?? "")
         }
-        func newer<T: Comparable>(_ x: T?, _ y: T?) -> Bool? {
+        // A sort runs its usual way unless reversed; books with no value for it stay last either way.
+        func first<T: Comparable>(_ x: T?, _ y: T?, ascending: Bool) -> Bool? {
             switch (x, y) {
-            case let (x?, y?) where x != y: return x > y
+            case let (x?, y?) where x != y: return (x < y) == (ascending != reversed)
             case (.some, nil): return true
             case (nil, .some): return false
             default: return nil
@@ -75,12 +97,13 @@ public struct LibraryFilter: Equatable, Sendable {
         }
         let tie = titleKey(a) < titleKey(b)
         switch sort {
-        case .title: return tie
-        case .author: let (x, y) = (lastName(a), lastName(b)); return x == y ? tie : x < y
-        case .year: return newer(a.year, b.year) ?? tie
-        case .rating: return newer(a.rating, b.rating) ?? tie
-        case .added: return a.addedAt == b.addedAt ? tie : a.addedAt > b.addedAt
-        case .recentlyRead: return newer(a.lastReadAt, b.lastReadAt) ?? (a.addedAt == b.addedAt ? tie : a.addedAt > b.addedAt)
+        case .title: return first(titleKey(a), titleKey(b), ascending: true) ?? false
+        case .author: return first(lastName(a), lastName(b), ascending: true) ?? tie
+        case .year: return first(a.year, b.year, ascending: false) ?? tie
+        case .rating: return first(a.rating, b.rating, ascending: false) ?? tie
+        case .added: return first(a.addedAt, b.addedAt, ascending: false) ?? tie
+        case .recentlyRead:
+            return first(a.lastReadAt, b.lastReadAt, ascending: false) ?? first(a.addedAt, b.addedAt, ascending: false) ?? tie
         }
     }
 

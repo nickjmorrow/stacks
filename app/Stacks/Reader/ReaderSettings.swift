@@ -90,6 +90,38 @@ extension HighlightColor {
     private var extraName: String { "highlight" + rawValue.capitalized }
 }
 
+extension ReaderSettings.ThemeChoice {
+    var name: String {
+        switch self {
+        case .night: "Night"
+        case .midnight: "Midnight Sun"
+        case .paper: "Paper"
+        case .system: "Match system"
+        }
+    }
+}
+
+extension ReaderSettings.FontChoice {
+    var name: String {
+        switch self {
+        case .publisher: "The book's own"
+        case .literata: "Literata"
+        case .atkinson: "Atkinson Hyperlegible"
+        case .serif: "Serif"
+        case .sans: "Sans serif"
+        case .accessible: "Accessible DfA"
+        }
+    }
+}
+
+private func columnsName(_ c: ColumnCount) -> String {
+    switch c {
+    case .one: "One page"
+    case .auto: "Two when wide"
+    case .two: "Always two"
+    }
+}
+
 struct ReaderSettingsView: View {
     @Binding var settings: ReaderSettings
     let isPDF: Bool
@@ -99,27 +131,12 @@ struct ReaderSettingsView: View {
         NavigationStack {
             Form {
                 Section {
-                    Picker("Theme", selection: $settings.theme) {
-                        Text("Night").tag(ReaderSettings.ThemeChoice.night)
-                        Text("Midnight Sun").tag(ReaderSettings.ThemeChoice.midnight)
-                        Text("Paper").tag(ReaderSettings.ThemeChoice.paper)
-                        Text("Match system").tag(ReaderSettings.ThemeChoice.system)
-                    }
+                    PickerRow("Theme", selection: $settings.theme, options: [.night, .midnight, .paper, .system]) { $0.name }
                     ToggleRow("Scroll instead of pages", isOn: $settings.scroll)
                     if !isPDF {
-                        Picker("Pages", selection: Binding(get: { settings.columns ?? .one }, set: { settings.columns = $0 })) {
-                            Text("One page").tag(ColumnCount.one)
-                            Text("Two when wide").tag(ColumnCount.auto)
-                            Text("Always two").tag(ColumnCount.two)
-                        }
-                        Picker("Font", selection: $settings.font) {
-                            Text("The book's own").tag(ReaderSettings.FontChoice.publisher)
-                            Text("Literata").tag(ReaderSettings.FontChoice.literata)
-                            Text("Atkinson Hyperlegible").tag(ReaderSettings.FontChoice.atkinson)
-                            Text("Serif").tag(ReaderSettings.FontChoice.serif)
-                            Text("Sans serif").tag(ReaderSettings.FontChoice.sans)
-                            Text("Accessible DfA").tag(ReaderSettings.FontChoice.accessible)
-                        }
+                        PickerRow("Pages", selection: Binding(get: { settings.columns ?? .one }, set: { settings.columns = $0 }),
+                                  options: [ColumnCount.one, .auto, .two]) { columnsName($0) }
+                        PickerRow("Font", selection: $settings.font, options: ReaderSettings.FontChoice.allCases) { $0.name }
                         StepperRow("Text size", value: Binding(
                             get: { Int((settings.fontSize * 100).rounded()) }, set: { settings.fontSize = Double($0) / 100 }
                         ), in: 60...250, step: 10, format: { "\($0)%" })

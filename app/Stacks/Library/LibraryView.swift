@@ -35,13 +35,11 @@ struct LibraryView: View {
             .modifier(DebouncedSearch())
             .toolbar {
                 if sizeClass != .compact {
-                    ToolbarItem(placement: .primaryAction) {
-                        Picker("View", selection: $layout) {
-                            Label("Covers", systemImage: "square.grid.3x3").tag(Layout.covers)
-                            Label("List", systemImage: "list.bullet").tag(Layout.list)
-                        }
-                        .pickerStyle(.segmented)
-                        .labelStyle(.iconOnly)
+                    if #available(iOS 26, *) {
+                        // The pill brings its own track; the toolbar's glass platter behind it washed it out.
+                        ToolbarItem(placement: .primaryAction) { layoutPicker }.sharedBackgroundVisibility(.hidden)
+                    } else {
+                        ToolbarItem(placement: .primaryAction) { layoutPicker }
                     }
                 }
                 #if !targetEnvironment(macCatalyst)
@@ -54,6 +52,14 @@ struct LibraryView: View {
             .screenSurface()
             .toolbarBackground(ThemeColor.background, for: .navigationBar)
             .sheet(isPresented: Bindable(model).showingSettings) { SettingsView().environment(model) }
+    }
+
+    private var layoutPicker: some View {
+        SegmentedPill("View", selection: $layout, options: [.covers, .list]) { $0 == .covers ? "Covers" : "List" }
+            .segmentImage(iconOnly: true) { $0 == .covers ? "square.grid.3x3" : "list.bullet" }
+            .controlSize(.small)
+            // Equal segments fill whatever width they're offered; in the toolbar, as wide as the icons.
+            .fixedSize()
     }
 
     @ViewBuilder private var content: some View {
@@ -76,7 +82,7 @@ struct LibraryView: View {
         if showsWall {
             VStack(alignment: .leading, spacing: Space.m) {
                 SyncLine().padding(.horizontal, Space.m)
-                FilterBar()
+                LibraryFilterBar()
             }
             .padding(.top, Space.xs)
             .padding(.bottom, Space.s)
@@ -88,12 +94,8 @@ struct LibraryView: View {
     private var listHeader: some View {
         VStack(alignment: .leading, spacing: Space.m) {
             SyncLine()
-            FilterBar()
             // The phone's shelves carry their own counts; the table shows how many match.
-            if sizeClass != .compact {
-                Text("\(model.shown.count) books").textRole(.figureSmall).foregroundStyle(ThemeColor.dim)
-                    .padding(.horizontal, Space.l)
-            }
+            LibraryFilterBar(count: sizeClass == .compact ? nil : "\(model.shown.count) books")
         }
         .padding(.vertical, Space.s)
     }
