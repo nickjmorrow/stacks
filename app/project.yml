@@ -33,8 +33,11 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.nicholai.stacks
-        # The default server, injected from .env at project generation (see generate-project.sh).
+        # The default server, injected from .env at project generation (see generate-project.sh). Only Release builds
+        # for a device or the Mac use it.
         STACKS_SERVER_URL: ${STACKS_SERVER_URL}
+        # Simulator builds always use the sample server (`pnpm sample-server`, made-up books), never the real one.
+        "STACKS_SERVER_URL[sdk=iphonesimulator*]": http://127.0.0.1:8783
         # The Mac build uses a team-prefixed app group (see StacksKit/AppGroup.swift).
         "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Stacks/Stacks-mac.entitlements
         PRODUCT_NAME: Stacks
@@ -48,6 +51,11 @@ targets:
         INFOPLIST_KEY_UIUserInterfaceStyle: Dark
         TARGETED_DEVICE_FAMILY: "1,2,6"
         SUPPORTS_MACCATALYST: YES
+      configs:
+        # Debug builds (Xcode's Run, scripts/check, a plain xcodebuild) use the sample server too; real installs are
+        # Release. `xcodebuild … STACKS_SERVER_URL=<url>` overrides both, and so does STACKS_SERVER at run time.
+        Debug:
+          STACKS_SERVER_URL: http://127.0.0.1:8783
     info:
       path: Stacks/Info.plist
       properties:

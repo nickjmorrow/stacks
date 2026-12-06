@@ -33,3 +33,6 @@ scripts/merge-pages/*.local.json
 app/build-status.txt
 # Xcode rewrites StacksKit's lock with the whole app's packages on every build; the package pins GRDB exactly anyway
 app/StacksKit/Package.resolved
+
+# The sample server's made-up library (pnpm sample-server), made fresh each run
+.sample/

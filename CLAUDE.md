@@ -19,6 +19,7 @@ Everything about a book is tracked solely in Stacks: status, rating, tags (and t
 - `pnpm test`, `pnpm typecheck`. Grimoire tests use temporary graphs through `grim` (`~/.local/bin/grim`); never point tests at a real graph.
 - Swift: `cd app/StacksKit && swift test` for the package tests.
 - App UI is built with SharedUI (theme `.stacks`: Night in dark, Paper in light). Before writing any SwiftUI, read its `AGENTS.md` (github.com/nickjmorrow/shared-ui): colors are `ThemeColor` roles, text is `.textRole`, spacing and radii are `Space` and `Radius`, and its components come first. `scripts/check` runs its lint (`lint/shared-ui/`, never edited here; rerun SharedUI's `lint/sync` after changing the version in `app/project.yml`); `lint/suppressions.allow` lists the few exceptions, each with a reason.
+- Simulators, screenshots and Debug builds use sample data only: run `pnpm sample-server` (made-up books on `http://127.0.0.1:8783`, a fresh `.sample/` database each run). Debug and every simulator build default to it (`app/project.yml`); only Release builds for a device or the Mac get the real server from `.env`. Never point a simulator at the real server.
 - Machine-specific values live in the gitignored `.env` (see `.env.example`): read by `app/generate-project.sh` and the `ops/` scripts.
 
 ## Build and deploy (after every finished app change)

@@ -44,7 +44,7 @@ cp .env.example .env     # every value is optional; see the comments in the file
 
 | Variable | Used by | Meaning |
 |---|---|---|
-| `STACKS_SERVER_URL` | `app/generate-project.sh` | Default server URL baked into the apps (Settings can change it) |
+| `STACKS_SERVER_URL` | `app/generate-project.sh` | Default server URL baked into Release builds for a device or the Mac (Settings can change it); Debug and simulator builds use the sample server |
 | `STACKS_DEPLOY_HOST` | `ops/deploy.sh` | ssh host of the server machine |
 | `STACKS_TZ` | `ops/run.sh` | Server time zone for reading-log days (default UTC) |
 | `STACKS_DB` | server | Database path (default `~/Library/Application Support/stacks/stacks.db`) |
@@ -67,6 +67,16 @@ cd app
 ./generate-project.sh    # writes Stacks.xcodeproj from project.yml (not committed)
 open Stacks.xcodeproj    # run the Stacks scheme on a simulator, a device or "My Mac (Mac Catalyst)"
 ```
+
+### Try the apps with sample books
+
+Debug builds and every simulator build talk to `http://127.0.0.1:8783`, never the server in `.env`. Start the sample server there first:
+
+```sh
+pnpm sample-server       # 8 made-up books, a fresh database in .sample/ each run; Ctrl-C stops it
+```
+
+It refuses all network calls (no Open Library lookups or covers), so nothing leaves the machine. Only Release builds for a device or the Mac use `STACKS_SERVER_URL`. To point any build elsewhere, pass `STACKS_SERVER_URL=<url>` on the `xcodebuild` line, or set `STACKS_SERVER` in the app's environment at launch.
 
 To sign a build, set `DEVELOPMENT_TEAM` (your Apple team ID) in `.env`; `app/generate-project.sh` passes it to the project. The bundle and app-group IDs (`com.nicholai.*`) are the author's; change them to your own in `app/project.yml`, the entitlements and `StacksKit/AppGroup.swift`.
 

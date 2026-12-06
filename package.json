@@ -19,7 +19,8 @@
     "stage-files": "node scripts/stage-files/cli.ts",
     "add-files": "node scripts/add-files/cli.ts",
     "import-annotations": "node scripts/import-annotations/cli.ts",
-    "import-catalog": "node scripts/import-catalog/cli.ts"
+    "import-catalog": "node scripts/import-catalog/cli.ts",
+    "sample-server": "node scripts/sample-server/main.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",

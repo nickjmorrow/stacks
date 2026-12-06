@@ -8,8 +8,9 @@ import UIKit
 
 @Observable @MainActor
 final class AppModel {
-    /// The server address injected from .env at project generation (STACKS_SERVER_URL, see .env.example),
-    /// else a server on this machine. Settings and the STACKS_SERVER environment variable override it.
+    /// The server address from the build (STACKS_SERVER_URL: the sample server in Debug and simulator builds, the one
+    /// in .env in Release builds for a device or the Mac), else a server on this machine. Settings and the
+    /// STACKS_SERVER environment variable override it.
     static let defaultServer: String = {
         let injected = Bundle.main.object(forInfoDictionaryKey: "StacksServerURL") as? String ?? ""
         return injected.isEmpty ? "http://localhost:8451" : injected
