@@ -184,8 +184,8 @@ struct ReaderScreen: View {
                 }
                 .padding(.horizontal, showsLabel ? Space.m : 0)
                 .frame(minWidth: Target.minimum, minHeight: Target.minimum - Space.s)
-                .background(ThemeColor.field, in: Capsule())
-                .overlay { Capsule().strokeBorder(ThemeColor.line, lineWidth: 1) }
+                .background(ThemeColor.field, in: Capsule(style: .circular))
+                .overlay { Capsule(style: .circular).strokeBorder(ThemeColor.line, lineWidth: 1) }
                 .frame(minHeight: Target.minimum)
                 .contentShape(Rectangle())
             }

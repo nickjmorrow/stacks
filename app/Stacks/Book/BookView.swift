@@ -287,15 +287,10 @@ struct TagPicker: View {
             }
             .listSurface()
             .navigationTitle("Tags")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        model.setTags(book, picked.sorted())
-                        dismiss()
-                    }
-                }
-            }
+            .sheetActions(doneTitle: "Save", onCancel: { dismiss() }, onDone: {
+                model.setTags(book, picked.sorted())
+                dismiss()
+            })
             .onAppear { picked = Set(book.tags) }
         }
     }

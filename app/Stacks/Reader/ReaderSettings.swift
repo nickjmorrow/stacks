@@ -105,7 +105,7 @@ struct ReaderSettingsView: View {
                         Text("Paper").tag(ReaderSettings.ThemeChoice.paper)
                         Text("Match system").tag(ReaderSettings.ThemeChoice.system)
                     }
-                    Toggle("Scroll instead of pages", isOn: $settings.scroll)
+                    ToggleRow("Scroll instead of pages", isOn: $settings.scroll)
                     if !isPDF {
                         Picker("Pages", selection: Binding(get: { settings.columns ?? .one }, set: { settings.columns = $0 })) {
                             Text("One page").tag(ColumnCount.one)
@@ -120,26 +120,27 @@ struct ReaderSettingsView: View {
                             Text("Sans serif").tag(ReaderSettings.FontChoice.sans)
                             Text("Accessible DfA").tag(ReaderSettings.FontChoice.accessible)
                         }
-                        LabeledContent("Text size") {
-                            Stepper("\(Int(settings.fontSize * 100))%", value: $settings.fontSize, in: 0.6...2.5, step: 0.1)
-                        }
-                        LabeledContent("Line spacing") {
-                            Stepper(settings.lineHeight.map { String(format: "%.1f", $0) } ?? "Book's own",
-                                    onIncrement: { settings.lineHeight = min((settings.lineHeight ?? 1.4) + 0.1, 2.2) },
-                                    onDecrement: { settings.lineHeight = (settings.lineHeight ?? 1.4) <= 1.15 ? nil : (settings.lineHeight ?? 1.4) - 0.1 })
-                        }
-                        LabeledContent("Margins") {
-                            Stepper(String(format: "%.1f", settings.margins), value: $settings.margins, in: 0.5...2.0, step: 0.25)
-                        }
+                        StepperRow("Text size", value: Binding(
+                            get: { Int((settings.fontSize * 100).rounded()) }, set: { settings.fontSize = Double($0) / 100 }
+                        ), in: 60...250, step: 10, format: { "\($0)%" })
+                        // Line spacing in tenths; the step below 1.2 is the book's own.
+                        StepperRow("Line spacing", value: Binding(
+                            get: { settings.lineHeight.map { Int(($0 * 10).rounded()) } ?? 11 },
+                            set: { settings.lineHeight = $0 <= 11 ? nil : Double($0) / 10 }
+                        ), in: 11...22, format: { $0 <= 11 ? "Book's own" : String(format: "%.1f", Double($0) / 10) })
+                        StepperRow("Margins", value: Binding(
+                            get: { Int((settings.margins * 100).rounded()) }, set: { settings.margins = Double($0) / 100 }
+                        ), in: 50...200, step: 25, format: { "\($0)%" })
                     }
                 }
                 .listRowBackground(ThemeColor.card.view)
             }
+            .rowsInList()
             .listSurface()
             .navigationTitle("Reading")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
-        .presentationDetents([.medium, .large])
+        .themedSheet()
     }
 }
 

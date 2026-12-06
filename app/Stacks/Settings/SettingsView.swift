@@ -12,8 +12,8 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section("Reading") {
-                    Stepper("Daily goal: \(model.goalMinutes) min", value: $model.goalMinutes, in: 1...120).foregroundStyle(ThemeColor.text)
-                    Text("A day counts when you read at least this long.").textRole(.footnote).foregroundStyle(ThemeColor.dim)
+                    StepperRow("Daily goal", subtitle: "A day counts when you read at least this long.",
+                               value: $model.goalMinutes, in: 1...120, format: { "\($0) min" })
                 }
                 .listRowBackground(ThemeColor.card.view)
                 Section("Server") {
@@ -39,6 +39,7 @@ struct SettingsView: View {
                 }
                 .listRowBackground(ThemeColor.card.view)
             }
+            .rowsInList()
             .listSurface()
             .navigationTitle("Settings")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
