@@ -35,12 +35,8 @@ struct LibraryView: View {
             .modifier(DebouncedSearch())
             .toolbar {
                 if sizeClass != .compact {
-                    if #available(iOS 26, *) {
-                        // The pill brings its own track; the toolbar's glass platter behind it washed it out.
-                        ToolbarItem(placement: .primaryAction) { layoutPicker }.sharedBackgroundVisibility(.hidden)
-                    } else {
-                        ToolbarItem(placement: .primaryAction) { layoutPicker }
-                    }
+                    // The pill brings its own track; ControlToolbarItem hides the toolbar's glass platter behind it.
+                    ControlToolbarItem(placement: .primaryAction) { layoutPicker }
                 }
                 #if !targetEnvironment(macCatalyst)
                 ToolbarItem(placement: .secondaryAction) {
@@ -58,8 +54,6 @@ struct LibraryView: View {
         SegmentedPill("View", selection: $layout, options: [.covers, .list]) { $0 == .covers ? "Covers" : "List" }
             .segmentImage(iconOnly: true) { $0 == .covers ? "square.grid.3x3" : "list.bullet" }
             .controlSize(.small)
-            // Equal segments fill whatever width they're offered; in the toolbar, as wide as the icons.
-            .fixedSize()
     }
 
     @ViewBuilder private var content: some View {

@@ -23,7 +23,7 @@ packages:
   # moving to a newer version, run its lint/sync on this repo.
   SharedUI:
     url: https://github.com/nickjmorrow/shared-ui
-    exactVersion: 0.7.0
+    exactVersion: 0.7.2
 targets:
   Stacks:
     type: application
