@@ -20,7 +20,8 @@
     "add-files": "node scripts/add-files/cli.ts",
     "import-annotations": "node scripts/import-annotations/cli.ts",
     "import-catalog": "node scripts/import-catalog/cli.ts",
-    "sample-server": "node scripts/sample-server/main.ts"
+    "sample-server": "node scripts/sample-server/main.ts",
+    "device-keys": "node scripts/device-keys/cli.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",

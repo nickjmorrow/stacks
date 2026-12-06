@@ -22,9 +22,13 @@ public protocol StacksAPI: Sendable {
     func coverURL(path: String) -> URL
     /// The people in a book as of `upTo` (0...1 through the book), written only from the text before that point.
     func people(bookId: String, upTo: Double) async throws -> BookPeople
+    /// A GET for one of the server's URLs (a cover, a book file) carrying this device's key.
+    func authorized(_ url: URL) -> URLRequest
 }
 
 public extension StacksAPI {
+    func authorized(_ url: URL) -> URLRequest { URLRequest(url: url) }
+
     func people(bookId _: String, upTo _: Double) async throws -> BookPeople {
         throw APIError.server(status: 501, message: "Not available")
     }
@@ -60,10 +64,19 @@ private struct ServerError: Decodable { var error: String }
 public struct HTTPStacksAPI: StacksAPI {
     public let baseURL: URL
     let session: URLSession
+    /// This device's key (DeviceKey), sent as `Authorization: Bearer` on every request; nil sends none.
+    let deviceKey: String?
 
-    public init(baseURL: URL, session: URLSession = .shared) {
+    public init(baseURL: URL, deviceKey: String? = nil, session: URLSession = .shared) {
         self.baseURL = baseURL
+        self.deviceKey = deviceKey
         self.session = session
+    }
+
+    public func authorized(_ url: URL) -> URLRequest {
+        var req = URLRequest(url: url)
+        if let deviceKey { req.setValue("Bearer \(deviceKey)", forHTTPHeaderField: "Authorization") }
+        return req
     }
 
     public func library() async throws -> LibraryResponse {
@@ -120,7 +133,7 @@ public struct HTTPStacksAPI: StacksAPI {
     }
 
     private func request(_ method: String, _ path: String) -> URLRequest {
-        var req = URLRequest(url: URL(string: path, relativeTo: baseURL)!.absoluteURL)
+        var req = authorized(URL(string: path, relativeTo: baseURL)!.absoluteURL)
         req.httpMethod = method
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.timeoutInterval = 30

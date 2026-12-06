@@ -2,7 +2,8 @@
 # Run on the Mac: test, copy the server to the server machine ($STACKS_DEPLOY_HOST, an ssh host, from .env),
 # install runtime deps, (re)start it, and install the nightly backup. The repo's .env is copied too (ops/run.sh
 # and ops/backup.sh read it). First run also adds the tailnet-only `tailscale serve` on :8450 (HTTPS) and :8451
-# (TCP, for a Mac with Tailscale DNS off).
+# (TCP, for a Mac with Tailscale DNS off). The device key hashes (.keys/device-keys.json) go to ~/.config/stacks/;
+# STACKS_REQUIRE_KEY in .env decides whether the server refuses requests without a key.
 set -euo pipefail
 cd "${0:A:h}/.."
 if [ -f .env ]; then set -a; . ./.env; set +a; fi
@@ -10,7 +11,13 @@ host="${STACKS_DEPLOY_HOST:?set STACKS_DEPLOY_HOST (an ssh host) in .env}"
 pnpm test
 pnpm exec tsc --noEmit
 rsync -az --delete --exclude node_modules --exclude .git --exclude .superpowers --exclude .staging \
-  --exclude app --exclude migration-report.md ./ "${host}:Projects/stacks/"
+  --exclude app --exclude migration-report.md --exclude .keys --exclude .sample ./ "${host}:Projects/stacks/"
+# The per-device key hashes (pnpm device-keys) go to the server's config folder; the raw keys never leave this Mac.
+if [ -f .keys/device-keys.json ]; then
+  ssh "$host" 'mkdir -p ~/.config/stacks && chmod 700 ~/.config/stacks'
+  scp -q .keys/device-keys.json "${host}:.config/stacks/device-keys.json"
+  ssh "$host" 'chmod 600 ~/.config/stacks/device-keys.json'
+fi
 ssh "$host" 'zsh -lc "
   set -e
   export PATH=/opt/homebrew/bin:\$PATH

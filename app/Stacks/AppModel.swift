@@ -18,6 +18,8 @@ final class AppModel {
 
     let store: LocalStore
     private let supportDir: URL
+    /// This device's key for the server lock (DeviceKey); nil in test builds and against the sample server.
+    private let deviceKey: String?
     let device: String
     private(set) var api: StacksAPI
     private(set) var engine: SyncEngine
@@ -80,7 +82,9 @@ final class AppModel {
         let server = ProcessInfo.processInfo.environment["STACKS_SERVER"] ?? (try? store.setting("server")) ?? Self.defaultServer
         serverURL = server
         goalMinutes = (try? store.goalMinutes()) ?? ReadingHabit.defaultGoalMinutes
-        let api = HTTPStacksAPI(baseURL: URL(string: server) ?? URL(string: Self.defaultServer)!)
+        let key = DeviceKey.load(importing: Self.keyDrops(supportDir: dir), into: KeychainDeviceKeyStore(service: "com.nicholai.stacks"))
+        deviceKey = key
+        let api = HTTPStacksAPI(baseURL: URL(string: server) ?? URL(string: Self.defaultServer)!, deviceKey: key)
         self.api = api
         engine = SyncEngine(api: api, store: store, device: device)
         downloads = DownloadManager(api: api, store: store)
@@ -89,9 +93,20 @@ final class AppModel {
         reshow()
     }
 
+    /// Where ops/provision-key.sh leaves a new key: the shared container on iPhone and iPad; on the Mac, Application
+    /// Support (the app isn't sandboxed, and writing into another app's group container from a shell needs a prompt).
+    private static func keyDrops(supportDir: URL) -> [URL] {
+        var drops = [supportDir.appendingPathComponent(DeviceKey.fileName)]
+        #if targetEnvironment(macCatalyst)
+            let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            drops.append(appSupport.appendingPathComponent("Stacks", isDirectory: true).appendingPathComponent(DeviceKey.fileName))
+        #endif
+        return drops
+    }
+
     private func rebuildClients() {
         guard let url = URL(string: serverURL) else { return }
-        api = HTTPStacksAPI(baseURL: url)
+        api = HTTPStacksAPI(baseURL: url, deviceKey: deviceKey)
         engine = SyncEngine(api: api, store: store, device: device)
         downloads = DownloadManager(api: api, store: store)
     }
@@ -116,6 +131,8 @@ final class AppModel {
     func book(_ id: String?) -> LibraryBook? { books.first { $0.bookId == id } }
 
     func coverURL(_ book: LibraryBook) -> URL? { book.coverUrl.map { api.coverURL(path: $0) } }
+    /// The cover's request, carrying this device's key.
+    func coverRequest(_ book: LibraryBook) -> URLRequest? { coverURL(book).map { api.authorized($0) } }
 
     func groupOf(tag: String) -> String { tags.first { $0.title == tag }?.group ?? LibraryFilter.otherGroup }
 
@@ -158,7 +175,7 @@ final class AppModel {
     }
 
     func refreshWidget(fetchCovers: Bool = false) async {
-        await WidgetBridge.refresh(store: store, books: books, goalMinutes: goalMinutes, fetchCovers: fetchCovers) { coverURL($0) }
+        await WidgetBridge.refresh(store: store, books: books, goalMinutes: goalMinutes, fetchCovers: fetchCovers) { coverRequest($0) }
     }
 
     private func apply(_ outcome: SyncOutcome) {

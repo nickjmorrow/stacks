@@ -17,17 +17,18 @@ enum WidgetBridge {
     /// `fetchCovers` is false when the server couldn't be reached (and for goal changes): the summary still updates from
     /// what's on the device, and no sync waits on a download.
     static func refresh(store: LocalStore, books: [LibraryBook], goalMinutes: Int, fetchCovers: Bool,
-                        coverURL: (LibraryBook) -> URL?) async {
+                        coverRequest: (LibraryBook) -> URLRequest?) async {
         guard let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: AppGroup.id) else { return }
         let now = Date()
         let shown = Array(LibraryFilter.readingNow(books).prefix(WidgetSummary.bookCount))
 
         for book in shown {
             let file = WidgetFiles.coverURL(bookId: book.bookId, in: container)
-            guard fetchCovers, !FileManager.default.fileExists(atPath: file.path), let url = coverURL(book) else { continue }
-            let key = "\(book.bookId)|\(url.absoluteString)"
+            guard fetchCovers, !FileManager.default.fileExists(atPath: file.path), var request = coverRequest(book) else { continue }
+            request.timeoutInterval = 10
+            let key = "\(book.bookId)|\(request.url?.absoluteString ?? "")"
             guard !failedCovers.contains(key) else { continue }
-            guard let data = try? await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 10)).0,
+            guard let data = try? await URLSession.shared.data(for: request).0,
                   let jpeg = downscaled(data) else {
                 failedCovers.insert(key)
                 continue

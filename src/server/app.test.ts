@@ -11,6 +11,7 @@ import type { LibraryResponse, SyncRequest, SyncResponse } from '../shared/api.t
 import { Store } from '../store/store.ts'
 import { bookRow } from '../store/testRows.ts'
 import { createApp } from './app.ts'
+import { type DeviceKeyEntry, hashKey, KeyChecker } from './deviceKeys.ts'
 
 const T0 = Date.UTC(2026, 9, 20, 15)
 let home: string
@@ -252,4 +253,42 @@ test('an upload over the size limit is refused with 413 even without a Content-L
   })
   const res = await small.request('/api/books', { method: 'POST', body: big, headers: { 'x-filename': 'big.epub' }, duplex: 'half' } as RequestInit)
   expect(res.status).toBe(413)
+})
+
+describe('device keys', () => {
+  const KEY = 'test-device-key-for-the-app-gate-000000000'
+  function appWith(enforce: boolean, entries: DeviceKeyEntry[] = [{ name: 'Mac', sha256: hashKey(KEY) }]) {
+    const files: FilesDeps = { store, grimoire: g, home, fetch: async () => new Response('', { status: 404 }), now: () => T0 }
+    const editor = new BookEditor({ grimoire: g, store, now: () => T0 })
+    const enricher: EnricherPort = { needsLook: async () => [], match: async () => {}, enrichSoon: () => {} }
+    const keys = new KeyChecker({ entries: () => entries, enforce, log: () => {} })
+    return createApp({ grimoire: g, store, editor, files, enricher, now: () => T0, keys })
+  }
+
+  test('with the lock on, the library and files need a key; health does not', async () => {
+    const locked = appWith(true)
+    expect((await locked.request('/api/library')).status).toBe(401)
+    expect((await locked.request('/api/books/b1/file')).status).toBe(401)
+    expect((await locked.request('/api/books/b1/cover')).status).toBe(401)
+    expect((await locked.request('/api/health')).status).toBe(200)
+    expect((await locked.request('/api/library', { headers: { authorization: `Bearer ${KEY}` } })).status).toBe(200)
+    expect((await locked.request('/api/books/b1/cover', { headers: { authorization: `Bearer ${KEY}` } })).status).toBe(200)
+  })
+
+  test('with the lock on, a wrong or revoked key gets 401', async () => {
+    const locked = appWith(true, [
+      { name: 'Mac', sha256: hashKey(KEY) },
+      { name: 'iPad', sha256: hashKey('old-ipad-key'), revoked: true },
+    ])
+    expect((await locked.request('/api/library', { headers: { authorization: 'Bearer wrong' } })).status).toBe(401)
+    expect((await locked.request('/api/library', { headers: { authorization: 'Bearer old-ipad-key' } })).status).toBe(401)
+  })
+
+  test('with the lock on but no keys on file, requests still go through (no lock-out)', async () => {
+    expect((await appWith(true, []).request('/api/library')).status).toBe(200)
+  })
+
+  test('with the lock off, a request without a key still works', async () => {
+    expect((await appWith(false).request('/api/library')).status).toBe(200)
+  })
 })

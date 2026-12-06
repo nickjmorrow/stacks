@@ -13,6 +13,7 @@ import { anthropicPeople } from '../people/anthropic.ts'
 import { Store } from '../store/store.ts'
 import { createApp } from './app.ts'
 import { serverConfig } from './config.ts'
+import { DeviceKeyFile, KeyChecker } from './deviceKeys.ts'
 
 const MINUTE = 60_000
 
@@ -28,6 +29,10 @@ const files: FilesDeps = { store, grimoire, home: config.home, fetch: fetchFn, n
 const enricher = new Enricher({ store, grimoire, lookup, files, now })
 files.onAdded = (bookId) => enricher.enrichSoon(bookId)
 
+const keyFile = new DeviceKeyFile(config.keysFile)
+const keys = new KeyChecker({ entries: () => keyFile.current(), enforce: config.requireKey })
+console.log(`stacks: device keys ${config.requireKey ? 'required' : 'checked, not yet required'} (${keyFile.current().length} on file)`)
+
 const app = createApp({
   grimoire,
   store,
@@ -35,6 +40,7 @@ const app = createApp({
   files,
   enricher,
   now,
+  keys,
   people: anthropicPeople({ keyFile: config.anthropicKeyFile, env: process.env, model: config.peopleModel }),
 })
 const server = serve({ fetch: app.fetch, hostname: '127.0.0.1', port: config.port })

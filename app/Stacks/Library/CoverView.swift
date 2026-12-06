@@ -30,13 +30,7 @@ struct CoverView: View {
 
     @ViewBuilder private func art(width: CGFloat) -> some View {
         if let url {
-            AsyncImage(url: url) { phase in
-                if let image = phase.image {
-                    image.resizable().aspectRatio(contentMode: .fill)
-                } else {
-                    GeneratedCover(book: book, width: width)
-                }
-            }
+            RemoteCover(url: url) { GeneratedCover(book: book, width: width) }
             .frame(width: width, height: width * 1.5)
             .clipped()
         } else {
@@ -44,6 +38,47 @@ struct CoverView: View {
                 .frame(width: width, height: width * 1.5)
         }
     }
+}
+
+/// A cover from the server, fetched with this device's key (AsyncImage can't send one) and kept in memory.
+private struct RemoteCover<Placeholder: View>: View {
+    @Environment(AppModel.self) private var model
+    let url: URL
+    @ViewBuilder let placeholder: () -> Placeholder
+    @State private var image: UIImage?
+
+    private static var cache: NSCache<NSURL, UIImage> {
+        CoverCache.shared
+    }
+
+    var body: some View {
+        Group {
+            if let image {
+                Image(uiImage: image).resizable().aspectRatio(contentMode: .fill)
+            } else {
+                placeholder()
+            }
+        }
+        .task(id: url) {
+            if let hit = Self.cache.object(forKey: url as NSURL) {
+                image = hit
+                return
+            }
+            image = nil
+            guard let (data, res) = try? await URLSession.shared.data(for: model.api.authorized(url)),
+                  (res as? HTTPURLResponse)?.statusCode == 200, let loaded = UIImage(data: data) else { return }
+            Self.cache.setObject(loaded, forKey: url as NSURL)
+            image = loaded
+        }
+    }
+}
+
+private enum CoverCache {
+    nonisolated(unsafe) static let shared: NSCache<NSURL, UIImage> = {
+        let cache = NSCache<NSURL, UIImage>()
+        cache.countLimit = 400
+        return cache
+    }()
 }
 
 /// Title and author in Literata on a warm cloth color picked from the title, with an amber rule, so books without

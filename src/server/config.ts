@@ -14,6 +14,10 @@ export interface ServerConfig {
   /** The file holding the Anthropic API key for People (falls back to ANTHROPIC_API_KEY). */
   anthropicKeyFile: string
   peopleModel: string
+  /** The per-device key hashes (see deviceKeys.ts). */
+  keysFile: string
+  /** Refuse requests without a valid device key. Off until every device is seen sending one. */
+  requireKey: boolean
 }
 
 function expand(p: string): string {
@@ -32,5 +36,7 @@ export function serverConfig(env: Record<string, string | undefined>): ServerCon
     db: expand(env.STACKS_DB?.trim() || '~/Library/Application Support/stacks/stacks.db'),
     anthropicKeyFile: expand(env.STACKS_ANTHROPIC_KEY_FILE?.trim() || '~/.config/stacks/anthropic-key'),
     peopleModel: env.STACKS_PEOPLE_MODEL?.trim() || 'claude-opus-5-5',
+    keysFile: expand(env.STACKS_KEYS_FILE?.trim() || '~/.config/stacks/device-keys.json'),
+    requireKey: /^(1|on|true|yes)$/i.test(env.STACKS_REQUIRE_KEY?.trim() ?? ''),
   }
 }

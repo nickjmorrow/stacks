@@ -28,7 +28,15 @@ async function main(args: string[]): Promise<number> {
     return 1
   }
   const manifest = JSON.parse(readFileSync(join(resolve(staging), 'manifest.json'), 'utf8')) as ManifestEntry[]
-  const library = (await (await fetch(`${server}/api/library`)).json()) as LibraryResponse
+  // A device key, when the server requires one: STACKS_KEY_FILE names a key file from `pnpm device-keys`.
+  const keyFile = process.env.STACKS_KEY_FILE
+  const auth: Record<string, string> = keyFile ? { authorization: `Bearer ${readFileSync(keyFile, 'utf8').trim()}` } : {}
+  const res = await fetch(`${server}/api/library`, { headers: auth })
+  if (!res.ok) {
+    console.error(`import-annotations: the server said ${res.status} for the library${res.status === 401 ? ' (set STACKS_KEY_FILE to a device key)' : ''}`)
+    return 1
+  }
+  const library = (await res.json()) as LibraryResponse
   const bookByAsset = new Map(library.books.flatMap((b) => (b.appleBooksId ? [[b.appleBooksId, b.bookId] as const] : [])))
   const apple = new Map(readAppleBooks(defaultLibraryDb()).map((b) => [b.assetId, b]))
 
@@ -58,7 +66,7 @@ async function main(args: string[]): Promise<number> {
       annotations: annotations.slice(i, i + BATCH),
       positions: positions.slice(i, i + BATCH),
     }
-    const res = await fetch(`${server}/api/sync`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(req) })
+    const res = await fetch(`${server}/api/sync`, { method: 'POST', headers: { 'content-type': 'application/json', ...auth }, body: JSON.stringify(req) })
     if (!res.ok) throw new Error(`the server answered ${res.status}: ${await res.text()}`)
   }
   console.log('sent.')

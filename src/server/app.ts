@@ -13,6 +13,7 @@ import { listLibrary, toLibraryBook } from '../library/library.ts'
 import type { Store } from '../store/store.ts'
 import { applySync } from '../sync/sync.ts'
 import { PeopleError, peopleFor, type PeoplePort } from '../people/people.ts'
+import type { KeyChecker } from './deviceKeys.ts'
 import { parseRange } from './range.ts'
 import { BadRequest, parseBookPatch, parseSyncRequest } from './validate.ts'
 
@@ -28,6 +29,8 @@ export interface AppDeps {
   timeZone?: string
   /** Largest upload accepted, in bytes (default 500 MB). */
   maxUpload?: number
+  /** Per-device keys. Absent (tests, the sample server): every request goes through. */
+  keys?: KeyChecker
 }
 
 const MAX_UPLOAD = 500 * 1024 * 1024
@@ -52,7 +55,16 @@ export function createApp(deps: AppDeps): Hono {
     }
   }
 
+  // The health check stays open (deploy and monitoring call it); it says nothing about the library.
   app.get('/api/health', (c) => c.json({ ok: true, cursor: store.currentCursor() }))
+
+  const keys = deps.keys
+  if (keys) {
+    app.use('/api/*', async (c, next) => {
+      if (!keys.check(c.req.header('authorization'))) return c.json({ error: 'a device key is required' }, 401)
+      await next()
+    })
+  }
 
   /** The last Grimoire page seen for each book, to answer edits while grim is down. */
   const lastSeen = new Map<string, Title>()

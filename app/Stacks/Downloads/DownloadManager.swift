@@ -54,7 +54,7 @@ actor DownloadManager {
         let relative = "Books/\(book.bookId).\(book.format.rawValue)"
         let dest = root.appendingPathComponent(relative)
         let fail = { try? self.store.noteDownloadFailure(bookId: book.bookId, sha: book.fileSha256) }
-        guard let (tmp, res) = try? await URLSession.shared.download(from: api.fileURL(bookId: book.bookId)) else { return }
+        guard let (tmp, res) = try? await URLSession.shared.download(for: api.authorized(api.fileURL(bookId: book.bookId))) else { return }
         defer { try? FileManager.default.removeItem(at: tmp) }
         let status = (res as? HTTPURLResponse)?.statusCode
         guard status == 200 else {

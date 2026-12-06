@@ -23,7 +23,7 @@ A self-hosted library and reader for the EPUB and PDF books you own: a small Nod
                                              └─ Open Library lookups (every 5 minutes)
 ```
 
-- **Server** (`src/`): a Hono API on `127.0.0.1`, published to a private tailnet with Tailscale Serve. It has no authentication of its own, so it belongs on a private network. Modules are split by job: `catalog/` and `store/` (the database), `files/` and `epub/` (adding books, reading EPUB metadata), `covers/`, `lookup/` and `enrich/` (Open Library), `sync/`, and `server/` (routes, request validation, Range requests). `src/shared/api.ts` defines the JSON both sides speak.
+- **Server** (`src/`): a Hono API on `127.0.0.1`, published to a private tailnet with Tailscale Serve. Each device sends its own random key (`Authorization: Bearer`); the server keeps only the keys' SHA-256 hashes, one per device, so one can be revoked without touching the others. It still belongs on a private network. Modules are split by job: `catalog/` and `store/` (the database), `files/` and `epub/` (adding books, reading EPUB metadata), `covers/`, `lookup/` and `enrich/` (Open Library), `sync/`, and `server/` (routes, request validation, Range requests). `src/shared/api.ts` defines the JSON both sides speak.
 - **StacksKit** (`app/StacksKit/`): a Swift package with everything that doesn't need UIKit: models, API client, local store, sync engine, download planning, session timing, the reading-habit math and theme tokens. It is tested on its own with `swift test`.
 - **Apps** (`app/`): the SwiftUI app (iOS, iPadOS and Mac Catalyst) with Readium for rendering, the share extension, and the WidgetKit widget. The widget never talks to the server; the app writes a summary and covers into a shared app-group container.
 - **Contract tests.** The server tests write real responses into `app-fixtures/`, and the Swift tests decode them, so the two sides can't drift apart silently.
@@ -83,6 +83,18 @@ To sign a build, set `DEVELOPMENT_TEAM` (your Apple team ID) in `.env`; `app/gen
 ### Deploy to a Mac server
 
 `ops/deploy.sh`, run from your Mac, runs the tests and type check, rsyncs the server code and `.env` to `STACKS_DEPLOY_HOST`, installs production dependencies there, installs or restarts two launchd agents (the server via `ops/run.sh`, and a 03:30 nightly backup via `ops/backup.sh`), and publishes the API on the tailnet: HTTPS on port 8450, plus plain TCP on 8451 for a Mac with Tailscale DNS off. The backup copies the book files and covers and takes a consistent SQLite backup of the database.
+
+### Device keys
+
+Every `/api` request except the health check carries the device's key. To set them up:
+
+```sh
+pnpm device-keys add iPhone           # a random key in .keys/ (gitignored, mode 600) and its hash; never printed
+ops/deploy.sh                         # copies the hashes (only) to ~/.config/stacks/device-keys.json on the server
+ops/provision-key.sh iPhone ios <device-id>   # or: ops/provision-key.sh Mac mac
+```
+
+The app moves the key into its Keychain at its next launch and deletes the file. The server logs, at most hourly, `key ok from <name>` or `request without a key`. While `STACKS_REQUIRE_KEY` is unset, requests without a valid key still go through; set it to `on` in `.env` and deploy once every device shows up in the log, and they get 401. `pnpm device-keys revoke <name>` then `ops/deploy.sh` cuts one device off; the server reads the file again when it changes. If the lock is on but the server finds no keys file at all, it lets requests through and logs that, rather than lock every device out. Device names are one word (`iPhone`, `Work-Mac`). The sample server and Debug builds need no key.
 
 ## Tests
 

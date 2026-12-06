@@ -18,6 +18,8 @@ test('defaults, with ~ expanded', () => {
     db: join(homedir(), 'Library', 'Application Support', 'stacks', 'stacks.db'),
     anthropicKeyFile: join(homedir(), '.config', 'stacks', 'anthropic-key'),
     peopleModel: 'claude-opus-5-5',
+    keysFile: join(homedir(), '.config', 'stacks', 'device-keys.json'),
+    requireKey: false,
   })
 })
 
@@ -29,5 +31,14 @@ test('settings from the environment', () => {
     db: '/db/s.db',
     anthropicKeyFile: join(homedir(), '.config', 'stacks', 'anthropic-key'),
     peopleModel: 'claude-opus-5-5',
+    keysFile: join(homedir(), '.config', 'stacks', 'device-keys.json'),
+    requireKey: false,
   })
+})
+
+test('STACKS_REQUIRE_KEY turns the key requirement on; anything else leaves it off', () => {
+  expect(serverConfig({ STACKS_REQUIRE_KEY: 'on' }).requireKey).toBe(true)
+  expect(serverConfig({ STACKS_REQUIRE_KEY: '1' }).requireKey).toBe(true)
+  expect(serverConfig({ STACKS_REQUIRE_KEY: '' }).requireKey).toBe(false)
+  expect(serverConfig({ STACKS_REQUIRE_KEY: 'off' }).requireKey).toBe(false)
 })

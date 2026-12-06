@@ -36,3 +36,6 @@ app/StacksKit/Package.resolved
 
 # The sample server's made-up library (pnpm sample-server), made fresh each run
 .sample/
+
+# Per-device keys for the server lock (pnpm device-keys): never committed, never sent anywhere but the devices
+.keys/

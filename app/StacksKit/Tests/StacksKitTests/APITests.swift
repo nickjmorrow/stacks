@@ -42,6 +42,25 @@ final class StubProtocol: URLProtocol, @unchecked Sendable {
         StubProtocol.requests = []
     }
 
+    @Test func everyRequestCarriesTheDeviceKeyWhenThereIsOne() async throws {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [StubProtocol.self]
+        let keyed = HTTPStacksAPI(baseURL: URL(string: "https://server.test:8450")!, deviceKey: "test-key",
+                                  session: URLSession(configuration: config))
+        StubProtocol.handler = { _ in (200, try fixture("library.json")) }
+        _ = try await keyed.library()
+        #expect(StubProtocol.requests.last?.value(forHTTPHeaderField: "Authorization") == "Bearer test-key")
+        let cover = keyed.authorized(keyed.coverURL(path: "/api/books/b1/cover"))
+        #expect(cover.value(forHTTPHeaderField: "Authorization") == "Bearer test-key")
+        #expect(cover.url?.absoluteString == "https://server.test:8450/api/books/b1/cover")
+    }
+
+    @Test func withoutAKeyNoAuthorizationIsSent() async throws {
+        StubProtocol.handler = { _ in (200, try fixture("library.json")) }
+        _ = try await api.library()
+        #expect(StubProtocol.requests.last?.value(forHTTPHeaderField: "Authorization") == nil)
+    }
+
     @Test func libraryGETsApiLibrary() async throws {
         StubProtocol.handler = { _ in (200, try fixture("library.json")) }
         let lib = try await api.library()
