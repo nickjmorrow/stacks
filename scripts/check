@@ -30,7 +30,13 @@ step "Server tests (Vitest)"
 pnpm exec vitest run
 
 step "StacksKit tests"
-swift test --package-path app/StacksKit --only-use-versions-from-resolved-file
+# GRDB is pinned exactly in Package.swift, so a fresh checkout (CI) resolves the same version without the
+# untracked Package.resolved; a local one keeps to the file it has.
+if [ -f app/StacksKit/Package.resolved ]; then
+  swift test --package-path app/StacksKit --only-use-versions-from-resolved-file
+else
+  swift test --package-path app/StacksKit
+fi
 
 step "Apps: iPhone/iPad (simulator) and Mac Catalyst (xcodebuild, unsigned)"
 app/generate-project.sh --quiet
