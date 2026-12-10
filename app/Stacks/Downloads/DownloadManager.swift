@@ -32,6 +32,7 @@ actor DownloadManager {
         guard let needed = try? DownloadPlanner.needed(books: books, store: store, fileExists: {
             FileManager.default.fileExists(atPath: root.appendingPathComponent($0).path)
         }), !needed.isEmpty else { return }
+        // Without the folder each download fails to move into place, and says so in the log.
         try? FileManager.default.createDirectory(at: root.appendingPathComponent("Books"), withIntermediateDirectories: true)
         var done = 0
         await withTaskGroup(of: Void.self) { group in
@@ -53,9 +54,14 @@ actor DownloadManager {
     private func fetch(_ book: LibraryBook) async {
         let relative = "Books/\(book.bookId).\(book.format.rawValue)"
         let dest = root.appendingPathComponent(relative)
-        let fail = { try? self.store.noteDownloadFailure(bookId: book.bookId, sha: book.fileSha256) }
+        let fail = {
+            Log.store.error("download of book \(book.bookId, privacy: .public) failed")
+            do { try self.store.noteDownloadFailure(bookId: book.bookId, sha: book.fileSha256) } catch {
+                Log.store.error("download failure not counted, book \(book.bookId, privacy: .public): \(Log.kind(error), privacy: .public)")
+            }
+        }
         guard let (tmp, res) = try? await URLSession.shared.download(for: api.authorized(api.fileURL(bookId: book.bookId))) else { return }
-        defer { try? FileManager.default.removeItem(at: tmp) }
+        defer { try? FileManager.default.removeItem(at: tmp) } // the system clears its temporary files anyway
         let status = (res as? HTTPURLResponse)?.statusCode
         guard status == 200 else {
             if DownloadFailure.counts(status: status, shaMatches: nil) { fail() }
@@ -66,16 +72,16 @@ actor DownloadManager {
             return
         }
         do {
-            try? FileManager.default.removeItem(at: dest)
+            try? FileManager.default.removeItem(at: dest) // an old copy that won't go makes the move below fail, and that is caught
             try FileManager.default.moveItem(at: tmp, to: dest)
             var values = URLResourceValues()
             values.isExcludedFromBackup = true
             var url = dest
-            try? url.setResourceValues(values)
+            try? url.setResourceValues(values) // only keeps the file out of backups: worth no failed download
             try store.setLocalFile(bookId: book.bookId, path: relative, sha: book.fileSha256)
             try store.clearDownloadFailures(bookId: book.bookId)
         } catch {
-            return // disk trouble: try again next time
+            Log.store.error("download of book \(book.bookId, privacy: .public) not stored, tried again next sync: \(Log.kind(error), privacy: .public)")
         }
     }
 }

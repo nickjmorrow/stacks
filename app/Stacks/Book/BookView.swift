@@ -65,10 +65,11 @@ struct BookView: View {
         .toolbar(reading ? .hidden : .automatic, for: .navigationBar)
         // Presented content gets the model passed in: on Mac the reader's cover didn't inherit it and crashed.
         .fullScreenCover(isPresented: $reading) { ReaderScreen(book: book, startAt: startAt)
+                .showsSaveProblems()
                 .environment(model)
                 .navigationTransition(.zoom(sourceID: book.bookId, in: readerZoom))
         }
-        .sheet(isPresented: $editingTags) { TagPicker(book: book).environment(model).sharedTheme(.stacks) }
+        .sheet(isPresented: $editingTags) { TagPicker(book: book).showsSaveProblems().environment(model).sharedTheme(.stacks) }
     }
 
     /// A stacks://book link asked for this book: open the reader if the file is here, else just show the page.
@@ -252,6 +253,8 @@ struct TagPicker: View {
     let book: LibraryBook
     @State private var picked: Set<String> = []
     @State private var newTag = ""
+    /// Save failed and "Not saved" offered Try again: close once the tags are stored.
+    @State private var retrying = false
 
     var body: some View {
         NavigationStack {
@@ -288,9 +291,12 @@ struct TagPicker: View {
             .listSurface()
             .navigationTitle("Tags")
             .sheetActions(doneTitle: "Save", onCancel: { dismiss() }, onDone: {
-                model.setTags(book, picked.sorted())
-                dismiss()
+                // Stays open, showing why, when the tags couldn't be saved; a Try again that works closes it.
+                if model.setTags(book, picked.sorted()) { dismiss() } else { retrying = true }
             })
+            .onChange(of: model.book(book.bookId)?.tags) { _, now in
+                if retrying && now == picked.sorted() { dismiss() }
+            }
             .onAppear { picked = Set(book.tags) }
         }
     }

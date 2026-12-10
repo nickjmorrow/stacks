@@ -210,6 +210,25 @@ public final class LocalStore: Sendable {
 
     // MARK: - queued edits and uploads
 
+    /// The edited library and its queued edit, written together: both are stored or neither is.
+    public func recordEdit(library lib: LibraryResponse, bookId: String, patch: BookPatch) throws {
+        let libData = try json(lib)
+        let patchData = try json(patch)
+        try db.write { db in
+            try db.execute(sql: "INSERT OR REPLACE INTO library (id, json) VALUES (1, ?)", arguments: [libData])
+            try db.execute(sql: "INSERT INTO edits (bookId, json) VALUES (?, ?)", arguments: [bookId, patchData])
+        }
+    }
+
+    #if DEBUG
+        /// Debug builds only: drops the edit queue or the highlights table so writes to it fail, to see how the app shows
+        /// a change it couldn't save. The table stays gone until the app is deleted from the device.
+        public func breakTableForTesting(_ table: String) throws {
+            guard ["edits", "annotations"].contains(table) else { return }
+            try db.write { try $0.execute(sql: "DROP TABLE IF EXISTS \(table)") }
+        }
+    #endif
+
     public func enqueueEdit(bookId: String, patch: BookPatch) throws {
         let data = try json(patch)
         try db.write { try $0.execute(sql: "INSERT INTO edits (bookId, json) VALUES (?, ?)", arguments: [bookId, data]) }

@@ -51,6 +51,8 @@ cp .env.example .env     # every value is optional; see the comments in the file
 | `PORT`, `STACKS_HOME` | `pnpm serve` | Port (default 8782) and folder for book files, covers and the Inbox (default `~/Stacks`) |
 | `GRIMOIRE_GRAPH`, `GRIM_BIN` | import, Grimoire tests | Grimoire graph folder and `grim` CLI path |
 | `STACKS_BACKUP_DIR` | `ops/backup.sh` | Where the nightly backup goes (default `~/StacksBackup`) |
+| `STACKS_BACKUP_KEEP` | `ops/backup.sh` | Nights of backup history kept (default 30) |
+| `STACKS_HEARTBEAT` | `ops/backup.sh` | Command told how each backup went (`<command> stacks-backup <exit status> 24 [note]`) |
 
 ### Run the server
 
@@ -82,7 +84,7 @@ To sign a build, set `DEVELOPMENT_TEAM` (your Apple team ID) in `.env`; `app/gen
 
 ### Deploy to a Mac server
 
-`ops/deploy.sh`, run from your Mac, runs the tests and type check, rsyncs the server code and `.env` to `STACKS_DEPLOY_HOST`, installs production dependencies there, installs or restarts two launchd agents (the server via `ops/run.sh`, and a 03:30 nightly backup via `ops/backup.sh`), and publishes the API on the tailnet: HTTPS on port 8450, plus plain TCP on 8451 for a Mac with Tailscale DNS off. The backup copies the book files and covers and takes a consistent SQLite backup of the database.
+`ops/deploy.sh`, run from your Mac, runs the tests and type check, rsyncs the server code and `.env` to `STACKS_DEPLOY_HOST`, installs production dependencies there, installs or restarts two launchd agents (the server via `ops/run.sh`, and a 03:30 nightly backup via `ops/backup.sh`), and publishes the API on the tailnet: HTTPS on port 8450, plus plain TCP on 8451 for a Mac with Tailscale DNS off. The backup copies the book files and covers and takes a consistent, checked SQLite backup of the database. It keeps history in `history/`: a dated copy of the database each night, and the book files and covers removed or replaced that night, for the last `STACKS_BACKUP_KEEP` nights. A failed run exits non-zero, writes "backup FAILED" to `~/Library/Logs/stacks-backup.log`, and tells `STACKS_HEARTBEAT` if set.
 
 ### Device keys
 

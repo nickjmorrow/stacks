@@ -47,7 +47,7 @@ struct LibraryView: View {
             .refreshable { await model.sync() }
             .screenSurface()
             .toolbarBackground(ThemeColor.background, for: .navigationBar)
-            .sheet(isPresented: Bindable(model).showingSettings) { SettingsView().environment(model) }
+            .sheet(isPresented: Bindable(model).showingSettings) { SettingsView().showsSaveProblems().environment(model) }
     }
 
     private var layoutPicker: some View {

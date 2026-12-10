@@ -55,7 +55,7 @@ public actor SyncEngine {
             try store.saveLibrary(lib)
             return .synced(clock())
         } catch {
-            return outcome(error)
+            return outcome(error, during: "library refresh")
         }
     }
 
@@ -74,7 +74,7 @@ public actor SyncEngine {
             try await sendEdits()
             try await exchange(closing: closing)
         } catch {
-            return outcome(error)
+            return outcome(error, during: "sync")
         }
         await pullSessions()
         return await refreshLibrary()
@@ -83,14 +83,22 @@ public actor SyncEngine {
     /// Once per install: the past year of every device's reading sessions, for the habit widget. After that the
     /// sessions arrive in each sync response (by cursor). Not worth failing a sync over: it is tried again next time.
     private func pullSessions() async {
-        let done = (try? store.setting(Self.backfilledKey)) ?? nil
-        guard done == nil, let sessions = try? await api.sessions(from: ms(clock()) - Self.sessionHistory) else { return }
-        for s in sessions { _ = try? store.putSession(s, dirty: false) }
-        try? store.setSetting(Self.backfilledKey, "1")
+        do {
+            guard try store.setting(Self.backfilledKey) == nil else { return }
+            let sessions = try await api.sessions(from: ms(clock()) - Self.sessionHistory)
+            for s in sessions { try store.putSession(s, dirty: false) }
+            try store.setSetting(Self.backfilledKey, "1")
+        } catch {
+            Log.sync.error("reading log not pulled, tried again next sync: \(Log.kind(error), privacy: .public)")
+        }
     }
 
-    private func outcome(_ error: Error) -> SyncOutcome {
-        if let e = error as? APIError, e == .offline { return .offline }
+    private func outcome(_ error: Error, during step: String) -> SyncOutcome {
+        if let e = error as? APIError, e == .offline {
+            Log.sync.info("\(step, privacy: .public): offline")
+            return .offline
+        }
+        Log.sync.error("\(step, privacy: .public) failed: \(Log.kind(error), privacy: .public)")
         return .failed(String(describing: error))
     }
 
@@ -105,12 +113,15 @@ public actor SyncEngine {
                 _ = try await api.upload(file: url, name: up.name)
             } catch APIError.server(let status, let message) where (400..<500).contains(status) {
                 lastRefusal = "\(up.name): \(message)" // never accepted (not a book, too big, already has a file): drop it
+                Log.sync.error("upload \(up.id, privacy: .public) refused: server \(status, privacy: .public)")
             } catch APIError.offline {
                 throw APIError.offline
             } catch {
+                Log.sync.error("upload \(up.id, privacy: .public) failed, tried again next sync: \(Log.kind(error), privacy: .public)")
                 continue // try again next sync; don't hold up the rest
             }
             try store.removeUpload(id: up.id)
+            // The server has the book now; a copy left behind only takes space (the Uploads folder is ours alone).
             try? FileManager.default.removeItem(at: url)
         }
     }
@@ -123,9 +134,11 @@ public actor SyncEngine {
                 _ = try await api.patch(bookId: edit.bookId, edit.patch)
             } catch APIError.server(let status, let message) where (400..<500).contains(status) {
                 lastRefusal = message
+                Log.sync.error("edit \(edit.id, privacy: .public) to book \(edit.bookId, privacy: .public) refused: server \(status, privacy: .public)")
             } catch APIError.offline {
                 throw APIError.offline
             } catch {
+                Log.sync.error("edit \(edit.id, privacy: .public) not sent, tried again next sync: \(Log.kind(error), privacy: .public)")
                 return
             }
             try store.removeEdit(id: edit.id)
@@ -157,6 +170,10 @@ public actor SyncEngine {
             try await send(positions: positions, sessions: sessions, annotations: annotations)
         } catch APIError.server(let status, let message) where status == 400 {
             lastRefusal = message
+            Log.sync.error("""
+                refused for good: \(positions.count, privacy: .public) positions, \(sessions.count, privacy: .public) sessions, \
+                annotations \(annotations.map(\.annotationId).joined(separator: ","), privacy: .public)
+                """)
             try store.markSent(positions: positions) // refused for good: stop resending it
             try store.markSent(sessions: sessions)
             try store.markSent(annotations: annotations)

@@ -516,9 +516,14 @@ struct ReaderScreen: View {
         let value = LocatorFit.fit(parsed)
         let now = Date()
         movedAt = Int64(now.timeIntervalSince1970 * 1000)
-        try? model.store.putPosition(Position(bookId: book.bookId, device: model.device, locator: value, progression: p,
-                                              updatedAt: Int64(now.timeIntervalSince1970 * 1000)), dirty: true)
-        if let s = tracker?.turn(to: p, at: now) { try? model.store.putSession(s, dirty: true) }
+        // Saved on every page turn: a failure is logged, not shown (the next turn saves the position again).
+        do {
+            try model.store.putPosition(Position(bookId: book.bookId, device: model.device, locator: value, progression: p,
+                                                 updatedAt: Int64(now.timeIntervalSince1970 * 1000)), dirty: true)
+            if let s = tracker?.turn(to: p, at: now) { try model.store.putSession(s, dirty: true) }
+        } catch {
+            Log.store.error("position not saved, book \(book.bookId, privacy: .public): \(Log.kind(error), privacy: .public)")
+        }
         let atEnd = (locator.locations.position.map { lastPosition != nil && $0 >= lastPosition! } ?? false) || p >= 0.995
         if atEnd && !askedMarkRead && book.status != .done {
             askedMarkRead = true
@@ -532,8 +537,7 @@ struct ReaderScreen: View {
         let now = Int64(Date().timeIntervalSince1970 * 1000)
         let a = Annotation(annotationId: UUID().uuidString.lowercased(), bookId: book.bookId, kind: kind, color: .yellow, locator: value,
                            text: text, note: note, createdAt: now, updatedAt: now, deletedAt: nil, device: model.device, source: .stacks)
-        try? model.store.putAnnotation(a, dirty: true)
-        refreshAnnotations()
+        save(a)
     }
 
     private func update(_ a: Annotation, _ change: (inout Annotation) -> Void) {
@@ -541,7 +545,17 @@ struct ReaderScreen: View {
         change(&next)
         next.updatedAt = max(Int64(Date().timeIntervalSince1970 * 1000), a.updatedAt + 1)
         if next.deletedAt != nil { next.deletedAt = next.updatedAt }
-        try? model.store.putAnnotation(next, dirty: true)
+        save(next)
+    }
+
+    /// A highlight or note he made: shown only once stored; otherwise he is told, with a way to try again.
+    private func save(_ a: Annotation) {
+        do {
+            try model.store.putAnnotation(a, dirty: true)
+        } catch {
+            model.couldNotSave(a.kind == .note ? "This note" : "This highlight", error) { save(a) }
+            return
+        }
         refreshAnnotations()
     }
 
@@ -549,6 +563,13 @@ struct ReaderScreen: View {
         model.revision += 1
         controller?.show(annotations: model.annotations(book))
         Task { await model.sync() }
+    }
+
+    /// A reading session that ended: logged if it can't be stored (it only feeds the habit and the reading log).
+    private func endSession(_ s: Session) {
+        do { try model.store.putSession(s, dirty: true) } catch {
+            Log.store.error("reading session not saved, book \(book.bookId, privacy: .public): \(Log.kind(error), privacy: .public)")
+        }
     }
 
     private func syncWhileReading() async {
@@ -561,7 +582,7 @@ struct ReaderScreen: View {
 
     /// Leaving the app: end the session and send the position now, so another device opens here.
     private func pause() {
-        if var t = tracker, let s = t.end(at: Date()) { try? model.store.putSession(s, dirty: true) }
+        if var t = tracker, let s = t.end(at: Date()) { endSession(s) }
         tracker = nil
         let task = UIApplication.shared.beginBackgroundTask(withName: "stacks-sync")
         Task {
@@ -571,7 +592,7 @@ struct ReaderScreen: View {
     }
 
     private func finish() {
-        if var t = tracker, let s = t.end(at: Date()) { try? model.store.putSession(s, dirty: true) }
+        if var t = tracker, let s = t.end(at: Date()) { endSession(s) }
         tracker = nil
         release(controller)
         controller = nil

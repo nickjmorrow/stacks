@@ -13,6 +13,6 @@ let package = Package(
     ],
     targets: [
         .target(name: "StacksKit", dependencies: [.product(name: "GRDB", package: "GRDB.swift")]),
-        .testTarget(name: "StacksKitTests", dependencies: ["StacksKit"]),
+        .testTarget(name: "StacksKitTests", dependencies: ["StacksKit", .product(name: "GRDB", package: "GRDB.swift")]),
     ]
 )

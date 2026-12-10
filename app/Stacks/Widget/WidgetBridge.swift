@@ -33,8 +33,11 @@ enum WidgetBridge {
                 failedCovers.insert(key)
                 continue
             }
+            // The widget's covers are a cache: one that can't be written is drawn as a placeholder and fetched again next sync.
             try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try? jpeg.write(to: file, options: .atomic)
+            do { try jpeg.write(to: file, options: .atomic) } catch {
+                Log.store.error("widget cover not saved, book \(book.bookId, privacy: .public): \(Log.kind(error), privacy: .public)")
+            }
         }
         let ids = Set(shown.map(\.bookId))
         WidgetFiles.removeCovers(except: ids, in: container)
@@ -44,7 +47,9 @@ enum WidgetBridge {
         let sessions = (try? store.sessions(endedAfter: since)) ?? []
         let summary = WidgetSummary.make(sessions: sessions, books: books, goalMinutes: goalMinutes, coverFiles: withFile,
                                          now: now, calendar: .current)
-        try? WidgetFiles.write(summary, in: container)
+        do { try WidgetFiles.write(summary, in: container) } catch {
+            Log.store.error("widget summary not saved: \(Log.kind(error), privacy: .public)")
+        }
         WidgetCenter.shared.reloadAllTimelines()
     }
 

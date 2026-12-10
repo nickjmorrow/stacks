@@ -74,7 +74,7 @@ public enum WidgetFiles {
         let covers = directory(in: container).appendingPathComponent("covers", isDirectory: true)
         let files = (try? FileManager.default.contentsOfDirectory(at: covers, includingPropertiesForKeys: nil)) ?? []
         for file in files where file.pathExtension == "jpg" && !bookIds.contains(file.deletingPathExtension().lastPathComponent) {
-            try? FileManager.default.removeItem(at: file)
+            try? FileManager.default.removeItem(at: file) // an old cover left behind is only wasted space
         }
     }
 }

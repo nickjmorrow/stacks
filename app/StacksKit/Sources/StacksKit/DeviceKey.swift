@@ -22,6 +22,7 @@ public enum DeviceKey {
             guard let raw = try? String(contentsOf: file, encoding: .utf8) else { continue }
             let key = raw.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !key.isEmpty else { continue }
+            // A file that won't delete is imported again next launch, the same key: nothing lost.
             if store.write(key) { try? FileManager.default.removeItem(at: file) }
             return key
         }

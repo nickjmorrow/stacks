@@ -13,6 +13,7 @@ struct StacksApp: App {
     var body: some Scene {
         WindowGroup {
             LibraryView()
+                .showsSaveProblems()
                 .environment(model)
                 // The Stacks theme is Night in dark and Paper in light. The library is always Night; the reader
                 // sets its own theme (ReaderSettings.look).

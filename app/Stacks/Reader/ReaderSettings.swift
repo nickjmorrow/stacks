@@ -29,7 +29,11 @@ struct ReaderSettings: Codable, Equatable {
     }
 
     func save(_ store: LocalStore) {
-        if let d = try? JSONEncoder().encode(self) { try? store.setSetting(Self.key, String(decoding: d, as: UTF8.self)) }
+        do {
+            try store.setSetting(Self.key, String(decoding: JSONEncoder().encode(self), as: UTF8.self))
+        } catch {
+            Log.store.error("reader settings not saved: \(Log.kind(error), privacy: .public)")
+        }
     }
 
     /// The SharedUI theme and appearance for the chosen theme: Night and Paper are the Stacks theme's dark and

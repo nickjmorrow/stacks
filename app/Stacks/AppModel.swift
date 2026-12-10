@@ -50,20 +50,49 @@ final class AppModel {
     var notice: String?
     /// Bumped when highlights, notes or positions change, so views re-read the store.
     var revision = 0
+    /// A change this device couldn't save, shown by the screen on top (`showsSaveProblems`) with a way to try again.
+    var saveProblem: SaveProblem?
+    /// The screens that can show `saveProblem`, the top one last: only that one presents it.
+    var saveProblemHosts: [UUID] = []
 
     /// Minutes of reading that make a day count for the habit (the widget's streak and week).
     var goalMinutes: Int {
         didSet {
-            try? store.setGoalMinutes(goalMinutes)
+            guard !reverting, goalMinutes != oldValue else { return }
+            do {
+                try store.setGoalMinutes(goalMinutes)
+            } catch {
+                let wanted = goalMinutes
+                revert { $0.goalMinutes = oldValue }
+                couldNotSave("The daily goal", error) { [weak self] in self?.goalMinutes = wanted }
+                return
+            }
             Task { await refreshWidget() }
         }
     }
 
     var serverURL: String {
         didSet {
-            try? store.setSetting("server", serverURL)
+            guard !reverting, serverURL != oldValue else { return }
+            do {
+                try store.setSetting("server", serverURL)
+            } catch {
+                let wanted = serverURL
+                revert { $0.serverURL = oldValue }
+                couldNotSave("The server address", error) { [weak self] in self?.serverURL = wanted }
+                return
+            }
             rebuildClients()
         }
+    }
+
+    /// Set while a setting that couldn't be saved is put back, so putting it back isn't saved again.
+    @ObservationIgnored private var reverting = false
+
+    private func revert(_ change: (AppModel) -> Void) {
+        reverting = true
+        change(self)
+        reverting = false
     }
 
     init() {
@@ -88,6 +117,10 @@ final class AppModel {
         self.api = api
         engine = SyncEngine(api: api, store: store, device: device)
         downloads = DownloadManager(api: api, store: store)
+        #if DEBUG
+            // `simctl launch <device> com.nicholai.stacks -breakTable edits` (or annotations): see a change that can't be saved.
+            if let table = UserDefaults.standard.string(forKey: "breakTable") { try? store.breakTableForTesting(table) }
+        #endif
         library = try? store.library()
         searchText = LibraryFilter.haystacks(books)
         reshow()
@@ -191,7 +224,11 @@ final class AppModel {
         case .failed(let message):
             syncError = message
         }
-        if let lib = try? store.library() { library = lib }
+        do {
+            if let lib = try store.library() { library = lib }
+        } catch {
+            Log.store.error("library not read after sync: \(Log.kind(error), privacy: .public)")
+        }
     }
 
     private func startDownloads() async {
@@ -210,44 +247,59 @@ final class AppModel {
     }
 
     func retryDownload(_ book: LibraryBook) {
-        try? store.clearDownloadFailures(bookId: book.bookId)
+        do {
+            try store.clearDownloadFailures(bookId: book.bookId)
+        } catch {
+            couldNotSave("Trying this download again", error) { [weak self] in self?.retryDownload(book) }
+            return
+        }
         revision += 1
         Task { await sync() }
     }
 
-    // MARK: - edits (shown at once, queued, then synced)
+    // MARK: - edits (stored and queued, then shown, then synced)
 
-    func edit(_ book: LibraryBook, _ patch: BookPatch, change: (inout LibraryBook) -> Void) {
-        guard var lib = library, let i = lib.books.firstIndex(where: { $0.bookId == book.bookId }) else { return }
-        change(&lib.books[i])
-        lib.books[i].pendingEdit = true
-        library = lib
-        try? store.saveLibrary(lib)
-        try? store.enqueueEdit(bookId: book.bookId, patch: patch)
+    /// Shows the edit once it is stored and queued for the server; if it can't be stored, nothing changes on screen and
+    /// `saveProblem` says so, with a way to try again. False when the edit wasn't made.
+    @discardableResult
+    func edit(_ book: LibraryBook, _ patch: BookPatch) -> Bool {
+        guard let lib = library else { return false }
+        do {
+            guard let next = try LibraryEdits.record(patch, bookId: book.bookId, in: lib, store: store) else { return false }
+            library = next
+        } catch {
+            couldNotSave("This change", error) { [weak self] in self?.edit(book, patch) }
+            return false
+        }
         Task { await sync() }
+        return true
     }
 
     func setStatus(_ book: LibraryBook, _ status: BookStatus) {
         var patch = BookPatch(status: .set(status))
-        let today = Self.today()
-        if status == .done && book.finished == nil { patch.finished = .set(today) }
-        edit(book, patch) {
-            $0.status = status
-            if status == .done && $0.finished == nil { $0.finished = today }
-        }
+        if status == .done && book.finished == nil { patch.finished = .set(Self.today()) }
+        edit(book, patch)
     }
 
     func setRating(_ book: LibraryBook, _ rating: Int?) {
-        edit(book, BookPatch(rating: rating.map { .set($0) } ?? .clear)) { $0.rating = rating }
+        edit(book, BookPatch(rating: rating.map { .set($0) } ?? .clear))
     }
 
     func setRec(_ book: LibraryBook, _ rec: String) {
         let r = rec.trimmingCharacters(in: .whitespacesAndNewlines)
-        edit(book, BookPatch(rec: r.isEmpty ? .clear : .set(r))) { $0.rec = r.isEmpty ? nil : r }
+        edit(book, BookPatch(rec: r.isEmpty ? .clear : .set(r)))
     }
 
-    func setTags(_ book: LibraryBook, _ tags: [String]) {
-        edit(book, BookPatch(tags: tags)) { $0.tags = tags }
+    @discardableResult
+    func setTags(_ book: LibraryBook, _ tags: [String]) -> Bool {
+        edit(book, BookPatch(tags: tags))
+    }
+
+    /// Something couldn't be written to this device's database: logged (kind of error only) and shown to him.
+    func couldNotSave(_ what: String, _ error: any Error, retry: (@MainActor () -> Void)? = nil) {
+        Log.store.error("not saved (\(what, privacy: .public)): \(Log.kind(error), privacy: .public)")
+        saveProblem = SaveProblem(message: "\(what) couldn't be saved on this device, so nothing changed. Try again in a moment.",
+                                  retry: retry)
     }
 
     static func today() -> String {
@@ -268,4 +320,11 @@ final class AppModel {
         _ = revision
         return (try? store.positions(bookId: book.bookId)) ?? []
     }
+}
+
+/// A change that couldn't be saved, and how to try it again.
+struct SaveProblem: Identifiable {
+    let id = UUID()
+    let message: String
+    let retry: (@MainActor () -> Void)?
 }
