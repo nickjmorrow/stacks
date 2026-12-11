@@ -115,14 +115,14 @@ final class StubProtocol: URLProtocol, @unchecked Sendable {
         #expect(StubProtocol.requests.first?.value(forHTTPHeaderField: "X-Filename") == "Cien%20a%C3%B1os.epub")
     }
 
-    @Test func a400BecomesServerErrorWithTheMessage() async throws {
+    @Test func a400BecomesServerErrorWithTheMessage() async {
         StubProtocol.handler = { _ in (400, Data(#"{"error":"rating must be a whole number from 1 to 5, or null"}"#.utf8)) }
         await #expect(throws: APIError.server(status: 400, message: "rating must be a whole number from 1 to 5, or null")) {
             _ = try await api.patch(bookId: "b1", BookPatch(rating: .set(9)))
         }
     }
 
-    @Test func noNetworkBecomesOffline() async throws {
+    @Test func noNetworkBecomesOffline() async {
         StubProtocol.handler = { _ in throw URLError(.notConnectedToInternet) }
         await #expect(throws: APIError.offline) { _ = try await api.library() }
     }
