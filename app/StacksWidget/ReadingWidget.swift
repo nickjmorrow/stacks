@@ -53,13 +53,13 @@ struct ReadingProvider: TimelineProvider {
 }
 
 struct ReadingWidget: Widget {
-    /// The plate this widget sits on and the ring of its mark. Chosen per widget (no two widgets of one element on a
+    /// The plate this widget sits on and its sign. Chosen per widget (no two widgets of one element on a
     /// home-screen page), so it can differ from the app icon's air: change it here and nowhere else.
     static let element: PlateElement = .fire
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "StacksReading", provider: ReadingProvider()) { entry in
-            // SharedUI's WidgetFrame draws the plate (as the container background), its frame and the element mark.
+            // SharedUI's WidgetFrame draws the plate (as the container background), its frame and the element's sign.
             FamilyView(entry: entry)
         }
         .contentMarginsDisabled()

@@ -4,7 +4,7 @@ import SwiftUI
 import UIKit
 import WidgetKit
 
-/// The Reading widget on SharedUI's plate (`WidgetFrame`, the mark in a column): the latest book's cover, a divider,
+/// The Reading widget on SharedUI's plate (`WidgetFrame`, with no eyebrow: the content has the whole plate): the latest book's cover, a divider,
 /// then the streak with its ember flame and today's minutes over the week as seven nodes on a brass line.
 /// With a "Just read" recap of the latest session (written on the server), the medium size shows it in place of the
 /// streak and the week (one line of streak and minutes stays at the foot); the large size shows it under the usual layout.
@@ -18,13 +18,13 @@ struct ReadingWidgetView: View {
     private let calendar = Calendar.current
 
     var body: some View {
-        WidgetFrame(element: element, icon: Image("Plate"), size: size) {
+        WidgetFrame(element: element, size: size) {
             if size == .large { large } else { medium }
         }
         .widgetURL(URL(string: "stacks://library"))
     }
 
-    /// The cover fills the plate's height beside the mark; the streak (or the recap) at its top, the week at its foot.
+    /// The cover fills the plate's height at its leading edge; the streak (or the recap) at its top, the week at its foot.
     @ViewBuilder private var medium: some View {
         if let recap {
             top {
@@ -277,8 +277,8 @@ private struct CornerBrackets: Shape {
 
 /// A book's saved cover, or one drawn from its title (as the app does) when no image file was saved.
 struct WidgetCover: View {
-    /// The full height inside the medium plate (158 less its 12 pt top and 18 pt bottom insets), at a book's 0.62.
-    static let size = CGSize(width: 78, height: 126)
+    /// The full height inside the medium plate (158 less its 17 pt top and 18 pt bottom insets), at a book's 0.62.
+    static let size = CGSize(width: 76, height: 123)
 
     let book: WidgetBook
     let container: URL?

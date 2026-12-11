@@ -1,5 +1,5 @@
 // The widget's engraved-plate pieces that SharedUI's WidgetFrame doesn't draw: brass dots and the section divider.
-// The plate, its frame and the element mark are SharedUI's (WidgetFrame); type is set to the plate (Font.drawing).
+// The plate, its frame and the element's sign are SharedUI's (WidgetFrame); type is set to the plate (Font.drawing).
 
 import SharedUI
 import SwiftUI
