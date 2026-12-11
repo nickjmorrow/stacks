@@ -52,13 +52,14 @@ struct ReadingProvider: TimelineProvider {
 }
 
 struct ReadingWidget: Widget {
+    /// The plate this widget sits on and the ring of its mark. Chosen per widget (no two widgets of one element on a
+    /// home-screen page), so it can differ from the app icon's air: change it here and nowhere else.
+    static let element: PlateElement = .fire
+
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "StacksReading", provider: ReadingProvider()) { entry in
-            // Ink, full bleed; the view draws the shared brass frame itself (see Marigold.swift).
-            ReadingWidgetView(entry: entry)
-                // The background is drawn apart from the view, so it needs the theme itself: without it plateInk
-                // isn't found and SharedUI's missing-color magenta shows instead.
-                .containerBackground(for: .widget) { ThemeExtra("plateInk").view.themeOnly(.stacks) }
+            // SharedUI's WidgetFrame draws the plate (as the container background), its frame and the element mark.
+            ReadingWidgetView(entry: entry, element: Self.element)
                 .themeOnly(.stacks)
         }
         .contentMarginsDisabled()

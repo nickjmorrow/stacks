@@ -4,27 +4,28 @@ import SwiftUI
 import UIKit
 import WidgetKit
 
-/// The medium Reading widget in the engraved-plate theme: the latest book's cover, a divider, the streak with its
-/// ember flame, today's minutes, and the week as seven nodes on a brass line. Geometry follows the 338x158pt mockup;
-/// on a taller or wider widget the content stays centered vertically and the week line stretches to the right.
+/// The medium Reading widget on SharedUI's plate (`WidgetFrame`, the mark in a column): the latest book's cover, a
+/// divider, then the streak with its ember flame and today's minutes over the week as seven nodes on a brass line.
 struct ReadingWidgetView: View {
     let entry: ReadingEntry
+    let element: PlateElement
 
     private var summary: WidgetSummary { entry.summary ?? .empty }
     private let calendar = Calendar.current
 
     var body: some View {
-        GeometryReader { geo in
-            let w = geo.size.width, h = geo.size.height
-            let oy = (h - 158) / 2
-            ZStack(alignment: .topLeading) {
-                PlateFrame()
-                cover.position(x: 24 + 34, y: oy + 79)
-                PlateDivider(height: 114).position(x: 106, y: oy + 79)
-                habit(width: w, oy: oy)
-                week(width: w, oy: oy)
+        WidgetFrame(element: element, icon: Image("Plate"), size: .medium) {
+            // The cover fills the plate's height beside the mark; the streak sits at its top, the week at its foot.
+            HStack(alignment: .top, spacing: 12) {
+                cover
+                PlateDivider(height: WidgetCover.size.height - 6)
+                VStack(alignment: .leading, spacing: 0) {
+                    habit
+                    Spacer(minLength: 4)
+                    week
+                }
+                .frame(maxHeight: WidgetCover.size.height)
             }
-            .frame(width: w, height: h)
         }
         .widgetURL(URL(string: "stacks://library"))
     }
@@ -40,7 +41,7 @@ struct ReadingWidgetView: View {
         } else {
             Text("Pick a book in Stacks")
                 .font(.drawing(size: 11, design: .serif).italic())
-                .foregroundStyle(ThemeExtra("plateMuted"))
+                .foregroundStyle(PlateInk.muted)
                 .multilineTextAlignment(.center)
                 .padding(8)
                 .frame(width: WidgetCover.size.width, height: WidgetCover.size.height)
@@ -50,49 +51,61 @@ struct ReadingWidgetView: View {
 
     // MARK: - habit
 
-    private func habit(width w: CGFloat, oy: CGFloat) -> some View {
+    private var habit: some View {
         let streak = ReadingHabit.streak(summary.days, goalMinutes: summary.goalMinutes, now: entry.date, calendar: calendar)
         let minutes = ReadingHabit.minutesToday(summary.days, now: entry.date, calendar: calendar)
         let streakText = streak == 1 ? "1 day" : "\(streak) days"
-        return ZStack(alignment: .topLeading) {
-            Flame().position(x: 130, y: oy + 38)
-            Text(streakText)
-                .font(.drawing(size: 26, weight: .semibold, design: .serif))
-                .monospacedDigit()
-                .foregroundStyle(ThemeExtra("bone"))
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .frame(width: max(w - 30 - 146, 0), alignment: .leading)
-                .onBaseline(x: 146, y: oy + 46)
+        return VStack(alignment: .leading, spacing: 3) {
+            WidgetEyebrow("Streak")
+            HStack(spacing: 6) {
+                Flame()
+                Text(streakText)
+                    .font(.drawing(size: 22, weight: .semibold, design: .serif))
+                    .monospacedDigit()
+                    .foregroundStyle(PlateInk.bone)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
             Text("\(minutes) of \(summary.goalMinutes) min today")
                 .font(.drawing(size: 12, design: .serif).italic())
-                .foregroundStyle(ThemeExtra("plateMuted"))
+                .foregroundStyle(PlateInk.muted)
                 .lineLimit(1)
                 .truncationMode(.tail)
-                .frame(width: max(w - 30 - 124, 0), alignment: .leading)
-                .onBaseline(x: 124, y: oy + 66)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(streakText) streak, \(minutes) of \(summary.goalMinutes) minutes today")
     }
 
-    private func week(width w: CGFloat, oy: CGFloat) -> some View {
+    private var week: some View {
         let days = ReadingHabit.week(summary.days, goalMinutes: summary.goalMinutes, now: entry.date, calendar: calendar)
-        let start: CGFloat = 132, end = w - 30
-        let step = (end - start) / CGFloat(max(days.count - 1, 1))
-        return ZStack(alignment: .topLeading) {
-            Rectangle().fill(ThemeExtra("brass"))
-                .frame(width: end - start, height: 0.8)
-                .position(x: (start + end) / 2, y: oy + 104)
-            ForEach(Array(days.enumerated()), id: \.offset) { i, day in
-                let x = start + CGFloat(i) * step
-                WeekNode(day: day).position(x: x, y: oy + 104)
-                Text(day.letter)
-                    .font(.drawing(size: 8.5))
-                    .foregroundStyle(day.isToday ? ThemeExtra("bone") : ThemeExtra("plateMuted"))
-                    .fixedSize()
-                    .onBaseline(x: x, y: oy + 124, centered: true)
+        return VStack(alignment: .leading, spacing: 5) {
+            WidgetEyebrow("This week")
+            GeometryReader { geo in
+                let inset: CGFloat = 5.5, width = geo.size.width
+                let step = (width - 2 * inset) / CGFloat(max(days.count - 1, 1))
+                ZStack(alignment: .topLeading) {
+                    // The line runs between the nodes, not under them, so hollow nodes need no fill (on a tinted home
+                    // screen the plate's ground is gone).
+                    Path { path in
+                        for i in 0..<max(days.count - 1, 0) {
+                            let x = inset + CGFloat(i) * step
+                            path.move(to: CGPoint(x: x + WeekNode.gap, y: 6))
+                            path.addLine(to: CGPoint(x: x + step - WeekNode.gap, y: 6))
+                        }
+                    }
+                    .stroke(PlateInk.brass, lineWidth: 0.8)
+                    ForEach(Array(days.enumerated()), id: \.offset) { i, day in
+                        let x = inset + CGFloat(i) * step
+                        WeekNode(day: day).position(x: x, y: 6)
+                        Text(day.letter)
+                            .font(.drawing(size: 8.5))
+                            .foregroundStyle(day.isToday ? PlateInk.bone : PlateInk.muted)
+                            .fixedSize()
+                            .position(x: x, y: 21)
+                    }
+                }
             }
+            .frame(height: 27)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Goal met this week: \(days.filter { $0.fill >= 1 }.count) of \(days.count) days")
@@ -102,24 +115,22 @@ struct ReadingWidgetView: View {
 /// A day on the week line: read (goal met) is a filled brass dot, not read or still ahead is a hollow one,
 /// today is a bone ring with a bone center.
 private struct WeekNode: View {
+    /// How far from a node's center the line stops: just past the widest node (today's 11 pt ring).
+    static let gap: CGFloat = 6.5
+
     let day: HabitDay
 
     var body: some View {
         if day.isToday {
             ZStack {
-                Circle().fill(ThemeExtra("plateInk"))
-                Circle().stroke(ThemeExtra("bone"), lineWidth: 1.2)
-                PlateDot(radius: 1.5, color: ThemeExtra("bone"))
+                Circle().stroke(PlateInk.bone, lineWidth: 1.2)
+                PlateDot(radius: 1.5, color: PlateInk.bone)
             }
             .frame(width: 11, height: 11)
         } else if day.fill >= 1 {
             PlateDot(radius: 4.5)
         } else {
-            ZStack {
-                Circle().fill(ThemeExtra("plateInk"))
-                Circle().stroke(ThemeExtra("brass"), lineWidth: 0.8)
-            }
-            .frame(width: 8, height: 8)
+            Circle().stroke(PlateInk.brass, lineWidth: 0.8).frame(width: 8, height: 8)
         }
     }
 }
@@ -134,6 +145,7 @@ private struct Flame: View {
             FlameShape().fill(ThemeExtra("ember")).frame(width: 20, height: 20)
         }
         .frame(width: 20, height: 20)
+        .widgetAccentable()
     }
 }
 
@@ -155,8 +167,8 @@ private struct FlameShape: Shape {
 private struct CoverPlate: ViewModifier {
     func body(content: Content) -> some View {
         content
-            .overlay(RoundedRectangle(cornerRadius: Radius.xxs, style: .continuous).stroke(ThemeExtra("brass"), lineWidth: 1))
-            .overlay(CornerBrackets().stroke(ThemeExtra("brass"), style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round)))
+            .overlay(RoundedRectangle(cornerRadius: Radius.xxs, style: .continuous).stroke(PlateInk.brass, lineWidth: 1))
+            .overlay(CornerBrackets().stroke(PlateInk.brass, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round)))
     }
 }
 
@@ -172,20 +184,10 @@ private struct CornerBrackets: Shape {
     }
 }
 
-private extension View {
-    /// Places the view so its last text baseline sits at y, with its leading edge (or its center) at x.
-    /// The view is offered no space, so give it a fixed frame or `.fixedSize()` first.
-    func onBaseline(x: CGFloat, y: CGFloat, centered: Bool = false) -> some View {
-        Color.clear
-            .frame(width: 0, height: 0)
-            .overlay(alignment: Alignment(horizontal: centered ? .center : .leading, vertical: .lastTextBaseline)) { self }
-            .position(x: x, y: y)
-    }
-}
-
 /// A book's saved cover, or one drawn from its title (as the app does) when no image file was saved.
 struct WidgetCover: View {
-    static let size = CGSize(width: 68, height: 110)
+    /// The full height inside the medium plate (158 less its 12 pt top and 18 pt bottom insets), at a book's 0.62.
+    static let size = CGSize(width: 78, height: 126)
 
     let book: WidgetBook
     let container: URL?
@@ -198,7 +200,7 @@ struct WidgetCover: View {
     var body: some View {
         Group {
             if let image {
-                Image(uiImage: image).resizable().scaledToFill()
+                Image(uiImage: image).resizable().widgetAccentedRenderingMode(.accentedDesaturated).scaledToFill()
             } else {
                 generated
             }
@@ -210,19 +212,18 @@ struct WidgetCover: View {
 
     private var generated: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Rectangle().fill(ThemeExtra("brass")).frame(width: 16, height: 1)
+            Rectangle().fill(PlateInk.brass).frame(width: 16, height: 1)
             Text(book.name)
                 .font(.drawing(size: 9, weight: .semibold, design: .serif))
-                .foregroundStyle(ThemeExtra("bone"))
+                .foregroundStyle(PlateInk.bone)
                 .lineLimit(5)
                 .minimumScaleFactor(0.7)
             Spacer(minLength: 0)
             if let author = book.author {
-                Text(author).font(.drawing(size: 7, design: .serif).italic()).foregroundStyle(ThemeExtra("plateMuted")).lineLimit(2)
+                Text(author).font(.drawing(size: 7, design: .serif).italic()).foregroundStyle(PlateInk.muted).lineLimit(2)
             }
         }
         .padding(8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(ThemeExtra("plateInk"))
     }
 }
