@@ -138,27 +138,33 @@ struct ReadingWidgetView: View {
         .accessibilityLabel(text)
     }
 
+    /// The streak from 2 days up; below that, today's minutes take its place (no "0 days").
     private var habit: some View {
         let minutes = ReadingHabit.minutesToday(summary.days, now: entry.date, calendar: calendar)
+        let today = "\(minutes) of \(summary.goalMinutes) min"
+        let hasStreak = streak >= 2
         return VStack(alignment: .leading, spacing: 3) {
-            WidgetEyebrow("Streak")
+            WidgetEyebrow(hasStreak ? "Streak" : "Today")
             HStack(spacing: 6) {
                 Flame()
-                Text(streakText)
+                Text(hasStreak ? streakText : today)
                     .font(.drawing(size: 22, weight: .semibold, design: .serif))
                     .monospacedDigit()
                     .foregroundStyle(PlateInk.bone)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
-            Text("\(minutes) of \(summary.goalMinutes) min today")
-                .font(.drawing(size: 12, design: .serif).italic())
-                .foregroundStyle(PlateInk.muted)
-                .lineLimit(1)
-                .truncationMode(.tail)
+            if hasStreak {
+                Text("\(today) today")
+                    .font(.drawing(size: 12, design: .serif).italic())
+                    .foregroundStyle(PlateInk.muted)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(streakText) streak, \(minutes) of \(summary.goalMinutes) minutes today")
+        .accessibilityLabel(hasStreak ? "\(streakText) streak, \(minutes) of \(summary.goalMinutes) minutes today"
+            : "\(minutes) of \(summary.goalMinutes) minutes today")
     }
 
     private func week(heading: String) -> some View {
