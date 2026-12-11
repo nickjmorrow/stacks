@@ -1,6 +1,7 @@
 // The Stacks server's API (src/server/app.ts). The app talks to nothing else.
 
 import Foundation
+import SharedLog
 
 public enum APIError: Error, Equatable, Sendable {
     /// No network, or the server can't be reached.
@@ -163,6 +164,17 @@ public struct HTTPStacksAPI: StacksAPI {
             return try JSONDecoder().decode(T.self, from: data)
         } catch {
             throw APIError.decoding(String(describing: error))
+        }
+    }
+}
+
+/// The log names an API error by kind, keeping the status ("server 503") but never the server's message.
+extension APIError: LogKind {
+    public var logKind: String {
+        switch self {
+        case .offline: "offline"
+        case .server(let status, _): "server \(status)"
+        case .decoding: "unreadable response"
         }
     }
 }

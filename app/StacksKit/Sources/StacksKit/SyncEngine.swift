@@ -2,6 +2,7 @@
 // takes in what other devices did since the last sync. Safe to call often; one run at a time.
 
 import Foundation
+import SharedLog
 
 public enum SyncOutcome: Equatable, Sendable {
     case synced(Date)
@@ -89,16 +90,16 @@ public actor SyncEngine {
             for s in sessions { try store.putSession(s, dirty: false) }
             try store.setSetting(Self.backfilledKey, "1")
         } catch {
-            Log.sync.error("reading log not pulled, tried again next sync: \(Log.kind(error), privacy: .public)")
+            AppLog.sync.logger.error("reading log not pulled, tried again next sync: \(AppLog.kind(error), privacy: .public)")
         }
     }
 
     private func outcome(_ error: Error, during step: String) -> SyncOutcome {
         if let e = error as? APIError, e == .offline {
-            Log.sync.info("\(step, privacy: .public): offline")
+            AppLog.sync.logger.info("\(step, privacy: .public): offline")
             return .offline
         }
-        Log.sync.error("\(step, privacy: .public) failed: \(Log.kind(error), privacy: .public)")
+        AppLog.sync.logger.error("\(step, privacy: .public) failed: \(AppLog.kind(error), privacy: .public)")
         return .failed(String(describing: error))
     }
 
@@ -113,11 +114,11 @@ public actor SyncEngine {
                 _ = try await api.upload(file: url, name: up.name)
             } catch APIError.server(let status, let message) where (400..<500).contains(status) {
                 lastRefusal = "\(up.name): \(message)" // never accepted (not a book, too big, already has a file): drop it
-                Log.sync.error("upload \(up.id, privacy: .public) refused: server \(status, privacy: .public)")
+                AppLog.sync.logger.error("upload \(up.id, privacy: .public) refused: server \(status, privacy: .public)")
             } catch APIError.offline {
                 throw APIError.offline
             } catch {
-                Log.sync.error("upload \(up.id, privacy: .public) failed, tried again next sync: \(Log.kind(error), privacy: .public)")
+                AppLog.sync.logger.error("upload \(up.id, privacy: .public) failed, tried again next sync: \(AppLog.kind(error), privacy: .public)")
                 continue // try again next sync; don't hold up the rest
             }
             try store.removeUpload(id: up.id)
@@ -134,11 +135,11 @@ public actor SyncEngine {
                 _ = try await api.patch(bookId: edit.bookId, edit.patch)
             } catch APIError.server(let status, let message) where (400..<500).contains(status) {
                 lastRefusal = message
-                Log.sync.error("edit \(edit.id, privacy: .public) to book \(edit.bookId, privacy: .public) refused: server \(status, privacy: .public)")
+                AppLog.sync.logger.error("edit \(edit.id, privacy: .public) to book \(edit.bookId, privacy: .public) refused: server \(status, privacy: .public)")
             } catch APIError.offline {
                 throw APIError.offline
             } catch {
-                Log.sync.error("edit \(edit.id, privacy: .public) not sent, tried again next sync: \(Log.kind(error), privacy: .public)")
+                AppLog.sync.logger.error("edit \(edit.id, privacy: .public) not sent, tried again next sync: \(AppLog.kind(error), privacy: .public)")
                 return
             }
             try store.removeEdit(id: edit.id)
@@ -170,7 +171,7 @@ public actor SyncEngine {
             try await send(positions: positions, sessions: sessions, annotations: annotations)
         } catch APIError.server(let status, let message) where status == 400 {
             lastRefusal = message
-            Log.sync.error("""
+            AppLog.sync.logger.error("""
                 refused for good: \(positions.count, privacy: .public) positions, \(sessions.count, privacy: .public) sessions, \
                 annotations \(annotations.map(\.annotationId).joined(separator: ","), privacy: .public)
                 """)

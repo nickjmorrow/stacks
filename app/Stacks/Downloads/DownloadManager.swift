@@ -2,6 +2,7 @@
 // time, checks each file's SHA-256, and files it under Application Support/Books (not backed up to iCloud).
 
 import Foundation
+import SharedUI
 import StacksKit
 
 actor DownloadManager {
@@ -55,9 +56,9 @@ actor DownloadManager {
         let relative = "Books/\(book.bookId).\(book.format.rawValue)"
         let dest = root.appendingPathComponent(relative)
         let fail = {
-            Log.store.error("download of book \(book.bookId, privacy: .public) failed")
+            AppLog.store.logger.error("download of book \(book.bookId, privacy: .public) failed")
             do { try self.store.noteDownloadFailure(bookId: book.bookId, sha: book.fileSha256) } catch {
-                Log.store.error("download failure not counted, book \(book.bookId, privacy: .public): \(Log.kind(error), privacy: .public)")
+                AppLog.store.logger.error("download failure not counted, book \(book.bookId, privacy: .public): \(AppLog.kind(error), privacy: .public)")
             }
         }
         guard let (tmp, res) = try? await URLSession.shared.download(for: api.authorized(api.fileURL(bookId: book.bookId))) else { return }
@@ -81,7 +82,7 @@ actor DownloadManager {
             try store.setLocalFile(bookId: book.bookId, path: relative, sha: book.fileSha256)
             try store.clearDownloadFailures(bookId: book.bookId)
         } catch {
-            Log.store.error("download of book \(book.bookId, privacy: .public) not stored, tried again next sync: \(Log.kind(error), privacy: .public)")
+            AppLog.store.logger.error("download of book \(book.bookId, privacy: .public) not stored, tried again next sync: \(AppLog.kind(error), privacy: .public)")
         }
     }
 }

@@ -3,6 +3,7 @@
 
 import Foundation
 import Observation
+import SharedUI
 import StacksKit
 import UIKit
 
@@ -227,7 +228,7 @@ final class AppModel {
         do {
             if let lib = try store.library() { library = lib }
         } catch {
-            Log.store.error("library not read after sync: \(Log.kind(error), privacy: .public)")
+            AppLog.store.logger.error("library not read after sync: \(AppLog.kind(error), privacy: .public)")
         }
     }
 
@@ -297,7 +298,7 @@ final class AppModel {
 
     /// Something couldn't be written to this device's database: logged (kind of error only) and shown to him.
     func couldNotSave(_ what: String, _ error: any Error, retry: (@MainActor () -> Void)? = nil) {
-        Log.store.error("not saved (\(what, privacy: .public)): \(Log.kind(error), privacy: .public)")
+        AppLog.store.logger.error("not saved (\(what, privacy: .public)): \(AppLog.kind(error), privacy: .public)")
         saveProblem = SaveProblem(message: "\(what) couldn't be saved on this device, so nothing changed. Try again in a moment.",
                                   retry: retry)
     }

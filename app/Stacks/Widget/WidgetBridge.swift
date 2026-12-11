@@ -2,6 +2,7 @@
 // written into the app-group container. The widget never talks to the server.
 
 import Foundation
+import SharedUI
 import StacksKit
 import UIKit
 import WidgetKit
@@ -36,7 +37,7 @@ enum WidgetBridge {
             // The widget's covers are a cache: one that can't be written is drawn as a placeholder and fetched again next sync.
             try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             do { try jpeg.write(to: file, options: .atomic) } catch {
-                Log.store.error("widget cover not saved, book \(book.bookId, privacy: .public): \(Log.kind(error), privacy: .public)")
+                AppLog.store.logger.error("widget cover not saved, book \(book.bookId, privacy: .public): \(AppLog.kind(error), privacy: .public)")
             }
         }
         let ids = Set(shown.map(\.bookId))
@@ -48,7 +49,7 @@ enum WidgetBridge {
         let summary = WidgetSummary.make(sessions: sessions, books: books, goalMinutes: goalMinutes, coverFiles: withFile,
                                          now: now, calendar: .current)
         do { try WidgetFiles.write(summary, in: container) } catch {
-            Log.store.error("widget summary not saved: \(Log.kind(error), privacy: .public)")
+            AppLog.store.logger.error("widget summary not saved: \(AppLog.kind(error), privacy: .public)")
         }
         WidgetCenter.shared.reloadAllTimelines()
     }

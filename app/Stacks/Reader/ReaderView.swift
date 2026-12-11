@@ -522,7 +522,7 @@ struct ReaderScreen: View {
                                                  updatedAt: Int64(now.timeIntervalSince1970 * 1000)), dirty: true)
             if let s = tracker?.turn(to: p, at: now) { try model.store.putSession(s, dirty: true) }
         } catch {
-            Log.store.error("position not saved, book \(book.bookId, privacy: .public): \(Log.kind(error), privacy: .public)")
+            AppLog.store.logger.error("position not saved, book \(book.bookId, privacy: .public): \(AppLog.kind(error), privacy: .public)")
         }
         let atEnd = (locator.locations.position.map { lastPosition != nil && $0 >= lastPosition! } ?? false) || p >= 0.995
         if atEnd && !askedMarkRead && book.status != .done {
@@ -568,7 +568,7 @@ struct ReaderScreen: View {
     /// A reading session that ended: logged if it can't be stored (it only feeds the habit and the reading log).
     private func endSession(_ s: Session) {
         do { try model.store.putSession(s, dirty: true) } catch {
-            Log.store.error("reading session not saved, book \(book.bookId, privacy: .public): \(Log.kind(error), privacy: .public)")
+            AppLog.store.logger.error("reading session not saved, book \(book.bookId, privacy: .public): \(AppLog.kind(error), privacy: .public)")
         }
     }
 

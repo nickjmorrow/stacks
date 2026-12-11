@@ -32,7 +32,7 @@ struct ReaderSettings: Codable, Equatable {
         do {
             try store.setSetting(Self.key, String(decoding: JSONEncoder().encode(self), as: UTF8.self))
         } catch {
-            Log.store.error("reader settings not saved: \(Log.kind(error), privacy: .public)")
+            AppLog.store.logger.error("reader settings not saved: \(AppLog.kind(error), privacy: .public)")
         }
     }
 

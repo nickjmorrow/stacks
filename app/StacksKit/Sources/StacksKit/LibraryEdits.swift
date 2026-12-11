@@ -2,6 +2,7 @@
 // queued for the server, so what shows on screen is always what will sync.
 
 import Foundation
+import SharedLog
 
 public enum LibraryEdits {
     /// The library with `patch` applied to the book, after the edit is stored and queued. Throws, storing nothing, when
@@ -13,7 +14,7 @@ public enum LibraryEdits {
         do {
             try store.recordEdit(library: next, bookId: bookId, patch: patch)
         } catch {
-            Log.store.error("edit not saved, book \(bookId, privacy: .public): \(Log.kind(error), privacy: .public)")
+            AppLog.store.logger.error("edit not saved, book \(bookId, privacy: .public): \(AppLog.kind(error), privacy: .public)")
             throw error
         }
         return next
