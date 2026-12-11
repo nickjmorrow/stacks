@@ -10,7 +10,7 @@ let package = Package(
     products: [.library(name: "StacksKit", targets: ["StacksKit"])],
     dependencies: [
         .package(url: "https://github.com/groue/GRDB.swift.git", exact: "7.11.1"),
-        .package(url: "https://github.com/nickjmorrow/shared-ui", from: "0.9.0"),
+        .package(url: "https://github.com/nickjmorrow/shared-ui", from: "0.10.0"),
     ],
     targets: [
         .target(name: "StacksKit", dependencies: [
