@@ -198,7 +198,7 @@ struct WidgetCover: View {
     var body: some View {
         Group {
             if let image {
-                Image(uiImage: image).resizable().aspectRatio(contentMode: .fill)
+                Image(uiImage: image).resizable().scaledToFill()
             } else {
                 generated
             }
