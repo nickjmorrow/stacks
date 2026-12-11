@@ -45,9 +45,10 @@ struct ReadingProvider: TimelineProvider {
             days[ReadingHabit.dayKey(calendar.date(byAdding: .day, value: -back, to: now) ?? now, calendar: calendar)] = 420
         }
         days[ReadingHabit.dayKey(now, calendar: calendar)] = 180
-        let books = [("How to Take Smart Notes", "Sönke Ahrens"), ("Effective TypeScript", "Dan Vanderkam"), ("Emotional Agility", "Susan David")]
-        return WidgetSummary(generatedAt: 0, goalMinutes: 5, days: days,
-                             books: books.enumerated().map { WidgetBook(bookId: "sample-\($0)", name: $1.0, author: $1.1, cover: nil) })
+        let books = [("The Glass Orchard", "Wren Halloway"), ("Notes on Small Harbours", "Ilse Varga"), ("A Year of Lamps", "Tobin Reyes")]
+        var shown = books.enumerated().map { WidgetBook(bookId: "sample-\($0)", name: $1.0, author: $1.1, cover: nil) }
+        shown[0].recap = "The ferry has left without them, so Mara and the guide spend the night in the harbour inn. The guide admits she has made this crossing before."
+        return WidgetSummary(generatedAt: 0, goalMinutes: 5, days: days, books: shown)
     }
 }
 
@@ -59,12 +60,22 @@ struct ReadingWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "StacksReading", provider: ReadingProvider()) { entry in
             // SharedUI's WidgetFrame draws the plate (as the container background), its frame and the element mark.
-            ReadingWidgetView(entry: entry, element: Self.element)
-                .themeOnly(.stacks)
+            FamilyView(entry: entry)
         }
         .contentMarginsDisabled()
         .configurationDisplayName("Reading")
-        .description("Your streak, this week, and the books to pick up.")
-        .supportedFamilies([.systemMedium])
+        .description("What you just read, your streak and this week.")
+        .supportedFamilies([.systemMedium, .systemLarge])
+    }
+}
+
+/// Picks the plate's size from the widget's family.
+private struct FamilyView: View {
+    let entry: ReadingEntry
+    @Environment(\.widgetFamily) private var family
+
+    var body: some View {
+        ReadingWidgetView(entry: entry, element: ReadingWidget.element, size: family == .systemLarge ? .large : .medium)
+            .themeOnly(.stacks)
     }
 }

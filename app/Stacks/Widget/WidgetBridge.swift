@@ -17,8 +17,13 @@ enum WidgetBridge {
 
     /// `fetchCovers` is false when the server couldn't be reached (and for goal changes): the summary still updates from
     /// what's on the device, and no sync waits on a download.
+    /// The last recaps read from the server, kept so an offline refresh still shows them.
+    private static var recaps: [String: String] = [:]
+
+    /// `recap` reads a book's stored "Just read" text from the server (only when it can be reached); a failure keeps
+    /// the one already shown.
     static func refresh(store: LocalStore, books: [LibraryBook], goalMinutes: Int, fetchCovers: Bool,
-                        coverRequest: (LibraryBook) -> URLRequest?) async {
+                        coverRequest: (LibraryBook) -> URLRequest?, recap: (String) async throws -> String?) async {
         guard let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: AppGroup.id) else { return }
         let now = Date()
         let shown = Array(LibraryFilter.readingNow(books).prefix(WidgetSummary.bookCount))
@@ -41,13 +46,21 @@ enum WidgetBridge {
             }
         }
         let ids = Set(shown.map(\.bookId))
+        if fetchCovers {
+            for book in shown {
+                do { recaps[book.bookId] = try await recap(book.bookId) } catch {
+                    AppLog.sync.logger.error("widget recap not read, book \(book.bookId, privacy: .public): \(AppLog.kind(error), privacy: .public)")
+                }
+            }
+        }
+        recaps = recaps.filter { ids.contains($0.key) }
         WidgetFiles.removeCovers(except: ids, in: container)
         let withFile = ids.filter { FileManager.default.fileExists(atPath: WidgetFiles.coverURL(bookId: $0, in: container).path) }
 
         let since = Int64(now.addingTimeInterval(-401 * 86_400).timeIntervalSince1970 * 1000)
         let sessions = (try? store.sessions(endedAfter: since)) ?? []
         let summary = WidgetSummary.make(sessions: sessions, books: books, goalMinutes: goalMinutes, coverFiles: withFile,
-                                         now: now, calendar: .current)
+                                         recaps: recaps, now: now, calendar: .current)
         do { try WidgetFiles.write(summary, in: container) } catch {
             AppLog.store.logger.error("widget summary not saved: \(AppLog.kind(error), privacy: .public)")
         }

@@ -10,6 +10,7 @@ import { BookEditor } from '../library/editor.ts'
 import { OpenLibraryClient } from '../lookup/openLibrary.ts'
 import { LOOKUP_TIMEOUT_MS } from '../lookup/lookupError.ts'
 import { anthropicPeople } from '../people/anthropic.ts'
+import { anthropicRecap } from '../recap/anthropic.ts'
 import { Store } from '../store/store.ts'
 import { createApp } from './app.ts'
 import { serverConfig } from './config.ts'
@@ -42,6 +43,7 @@ const app = createApp({
   now,
   keys,
   people: anthropicPeople({ keyFile: config.anthropicKeyFile, env: process.env, model: config.peopleModel }),
+  recap: anthropicRecap({ keyFile: config.anthropicKeyFile, env: process.env, model: config.recapModel }),
 })
 const server = serve({ fetch: app.fetch, hostname: '127.0.0.1', port: config.port })
 console.log(`stacks: listening on 127.0.0.1:${config.port}, books in ${config.home}`)

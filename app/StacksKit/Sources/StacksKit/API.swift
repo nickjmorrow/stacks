@@ -23,6 +23,9 @@ public protocol StacksAPI: Sendable {
     func coverURL(path: String) -> URL
     /// The people in a book as of `upTo` (0...1 through the book), written only from the text before that point.
     func people(bookId: String, upTo: Double) async throws -> BookPeople
+    /// The "Just read" recap of the book's latest reading session, nil when there is none. `write` asks the server to
+    /// write it first if it isn't current (after closing a book); otherwise only the stored one is read.
+    func recap(bookId: String, write: Bool) async throws -> String?
     /// A GET for one of the server's URLs (a cover, a book file) carrying this device's key.
     func authorized(_ url: URL) -> URLRequest
 }
@@ -33,6 +36,8 @@ public extension StacksAPI {
     func people(bookId _: String, upTo _: Double) async throws -> BookPeople {
         throw APIError.server(status: 501, message: "Not available")
     }
+
+    func recap(bookId _: String, write _: Bool) async throws -> String? { nil }
 }
 
 /// GET /api/books/:id/people: who's who so far, with nothing from past the reader's position.
@@ -117,6 +122,15 @@ public struct HTTPStacksAPI: StacksAPI {
         // Writing a fresh list reads a stretch of the book and can take a while.
         req.timeoutInterval = 180
         return try await send(req)
+    }
+
+    public func recap(bookId: String, write: Bool) async throws -> String? {
+        struct Recap: Decodable { var text: String }
+        struct Answer: Decodable { var recap: Recap? }
+        var req = request(write ? "POST" : "GET", "/api/books/\(escape(bookId))/recap")
+        // Writing one reads the passage and asks Claude: a few seconds, sometimes more.
+        if write { req.timeoutInterval = 60 }
+        return (try await send(req) as Answer).recap?.text
     }
 
     public func fileURL(bookId: String) -> URL {

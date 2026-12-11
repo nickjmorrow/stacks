@@ -180,6 +180,16 @@ final class AppModel {
         if case .synced = outcome { await refreshWidget(fetchCovers: true) } else { await refreshWidget() }
         revision += 1
         await startDownloads()
+        // A book just closed: the server writes the recap of that reading (nothing for a PDF), then the widget shows it.
+        // Last, so nothing waits on the call; still inside the sync, so leaving the app's background time covers it.
+        if case .synced = outcome, let closing {
+            do {
+                _ = try await api.recap(bookId: closing, write: true)
+                await refreshWidget(fetchCovers: true)
+            } catch {
+                AppLog.sync.logger.error("recap not written, book \(closing, privacy: .public): \(AppLog.kind(error), privacy: .public)")
+            }
+        }
     }
 
     /// A file opened with Stacks (Open With, double-click): copied into the shared container and queued for upload to the server.
@@ -211,7 +221,9 @@ final class AppModel {
     }
 
     func refreshWidget(fetchCovers: Bool = false) async {
-        await WidgetBridge.refresh(store: store, books: books, goalMinutes: goalMinutes, fetchCovers: fetchCovers) { coverRequest($0) }
+        let api = api
+        await WidgetBridge.refresh(store: store, books: books, goalMinutes: goalMinutes, fetchCovers: fetchCovers,
+                                   coverRequest: { coverRequest($0) }, recap: { try await api.recap(bookId: $0, write: false) })
     }
 
     private func apply(_ outcome: SyncOutcome) {

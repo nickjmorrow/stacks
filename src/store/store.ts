@@ -131,6 +131,13 @@ function toAnnotation(r: Row): Annotation {
   }
 }
 
+export interface StoredRecap {
+  sessionId: string
+  endProgression: number
+  text: string
+  createdAt: number
+}
+
 export class Store {
   private readonly db: DatabaseSync
 
@@ -426,6 +433,29 @@ export class Store {
     this.db
       .prepare('INSERT OR REPLACE INTO people_cache (book_id, bucket, people_json, created_at) VALUES (?, ?, ?, ?)')
       .run(bookId, bucket, peopleJson, createdAt)
+  }
+
+  // ---- "Just read" recaps: the latest one per book, tied to the session it was written from ----
+
+  /** The book's most recently ended reading session, from any device but the Apple Books import. */
+  latestSession(bookId: string, skipDevice: string): Session | null {
+    const r = this.db.prepare('SELECT * FROM sessions WHERE book_id = ? AND device != ? ORDER BY ended_at DESC LIMIT 1').get(bookId, skipDevice) as
+      | Row
+      | undefined
+    return r ? toSession(r) : null
+  }
+
+  getRecap(bookId: string): StoredRecap | null {
+    const r = this.db.prepare('SELECT * FROM recaps WHERE book_id = ?').get(bookId) as Row | undefined
+    return r
+      ? { sessionId: r.session_id as string, endProgression: r.end_progression as number, text: r.text as string, createdAt: r.created_at as number }
+      : null
+  }
+
+  putRecap(bookId: string, recap: StoredRecap): void {
+    this.db
+      .prepare('INSERT OR REPLACE INTO recaps (book_id, session_id, end_progression, text, created_at) VALUES (?, ?, ?, ?, ?)')
+      .run(bookId, recap.sessionId, recap.endProgression, recap.text, recap.createdAt)
   }
 
   private oneBook(col: string, value: string): BookRow | null {

@@ -9,9 +9,11 @@ public struct WidgetBook: Codable, Equatable, Sendable {
     public var author: String?
     /// Path under the widget folder ("covers/<bookId>.jpg"), nil when no cover file was saved.
     public var cover: String?
+    /// "Just read": two or three sentences on the latest reading session, written on the server; nil shows the usual content.
+    public var recap: String?
 
-    public init(bookId: String, name: String, author: String?, cover: String?) {
-        self.bookId = bookId; self.name = name; self.author = author; self.cover = cover
+    public init(bookId: String, name: String, author: String?, cover: String?, recap: String? = nil) {
+        self.bookId = bookId; self.name = name; self.author = author; self.cover = cover; self.recap = recap
     }
 }
 
@@ -34,12 +36,13 @@ public struct WidgetSummary: Codable, Equatable, Sendable {
     public static let bookCount = 3
 
     public static func make(sessions: [Session], books: [LibraryBook], goalMinutes: Int, coverFiles: Set<String>,
-                            now: Date, calendar: Calendar) -> WidgetSummary {
+                            recaps: [String: String] = [:], now: Date, calendar: Calendar) -> WidgetSummary {
         let oldest = ReadingHabit.dayKey(calendar.date(byAdding: .day, value: -(keepDays - 1), to: now) ?? now, calendar: calendar)
         let days = ReadingHabit.secondsByDay(sessions, calendar: calendar).filter { $0.key >= oldest && $0.value > 0 }
         let shown = LibraryFilter.readingNow(books).prefix(bookCount).map {
             WidgetBook(bookId: $0.bookId, name: $0.name, author: $0.author,
-                       cover: coverFiles.contains($0.bookId) ? WidgetFiles.coverName(bookId: $0.bookId) : nil)
+                       cover: coverFiles.contains($0.bookId) ? WidgetFiles.coverName(bookId: $0.bookId) : nil,
+                       recap: recaps[$0.bookId])
         }
         return WidgetSummary(generatedAt: ms(now), goalMinutes: goalMinutes, days: days, books: shown)
     }

@@ -216,7 +216,9 @@ async function main(): Promise<void> {
     store.updateBook(bookId, { lookupState: 'done' })
   }
 
-  const app = createApp({ grimoire: catalog, store, editor, files, enricher, now })
+  // No model call here: every "Just read" recap is the same made-up text.
+  const recap = async () => 'A sample recap: the travellers reach the harbour at dusk and find the ferry gone. Their guide admits she has been here before.'
+  const app = createApp({ grimoire: catalog, store, editor, files, enricher, now, recap })
   serve({ fetch: app.fetch, hostname: '127.0.0.1', port: SAMPLE_PORT })
   console.log(`sample-server: http://127.0.0.1:${SAMPLE_PORT} serving ${BOOKS.length} made-up books from .sample/ (Ctrl-C to stop)`)
 }

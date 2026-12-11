@@ -4,30 +4,94 @@ import SwiftUI
 import UIKit
 import WidgetKit
 
-/// The medium Reading widget on SharedUI's plate (`WidgetFrame`, the mark in a column): the latest book's cover, a
-/// divider, then the streak with its ember flame and today's minutes over the week as seven nodes on a brass line.
+/// The Reading widget on SharedUI's plate (`WidgetFrame`, the mark in a column): the latest book's cover, a divider,
+/// then the streak with its ember flame and today's minutes over the week as seven nodes on a brass line.
+/// With a "Just read" recap of the latest session (written on the server), the medium size shows it in place of the
+/// streak and the week (one line of streak and minutes stays at the foot); the large size shows it under the usual layout.
 struct ReadingWidgetView: View {
     let entry: ReadingEntry
     let element: PlateElement
+    var size: WidgetPlateSize = .medium
 
     private var summary: WidgetSummary { entry.summary ?? .empty }
+    private var recap: String? { summary.books.first?.recap.flatMap { $0.isEmpty ? nil : $0 } }
     private let calendar = Calendar.current
 
     var body: some View {
-        WidgetFrame(element: element, icon: Image("Plate"), size: .medium) {
-            // The cover fills the plate's height beside the mark; the streak sits at its top, the week at its foot.
-            HStack(alignment: .top, spacing: 12) {
-                cover
-                PlateDivider(height: WidgetCover.size.height - 6)
-                VStack(alignment: .leading, spacing: 0) {
-                    habit
-                    Spacer(minLength: 4)
-                    week
-                }
-                .frame(maxHeight: WidgetCover.size.height)
-            }
+        WidgetFrame(element: element, icon: Image("Plate"), size: size) {
+            if size == .large { large } else { medium }
         }
         .widgetURL(URL(string: "stacks://library"))
+    }
+
+    /// The cover fills the plate's height beside the mark; the streak (or the recap) at its top, the week at its foot.
+    @ViewBuilder private var medium: some View {
+        if let recap {
+            top {
+                justRead(recap, size: 10.5, lines: 8)
+                Spacer(minLength: 4)
+                habitLine
+            }
+        } else {
+            top { habit; Spacer(minLength: 4); week(heading: "This week") }
+        }
+    }
+
+    /// The medium layout with its streak, then the recap (or the other books being read) underneath.
+    private var large: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            top { habit; Spacer(minLength: 4); week(heading: "This week") }
+            if let recap {
+                justRead(recap, size: 14, lines: 9)
+            } else if summary.books.count > 1 {
+                alsoReading
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func top(@ViewBuilder _ column: () -> some View) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            cover
+            PlateDivider(height: WidgetCover.size.height - 6)
+            VStack(alignment: .leading, spacing: 0, content: column)
+                .frame(maxHeight: WidgetCover.size.height)
+        }
+        .frame(height: WidgetCover.size.height, alignment: .top)
+    }
+
+    // MARK: - just read
+
+    private func justRead(_ text: String, size: CGFloat, lines: Int) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            WidgetEyebrow("Just read")
+            Text(text)
+                .font(.drawing(size: size, design: .serif))
+                .foregroundStyle(PlateInk.bone)
+                .lineSpacing(1)
+                .lineLimit(lines)
+                .truncationMode(.tail)
+                .minimumScaleFactor(0.85)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var alsoReading: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            WidgetEyebrow("Also reading")
+            ForEach(summary.books.dropFirst(), id: \.bookId) { book in
+                Link(destination: DeepLink.url(book: book.bookId)) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(book.name).font(.drawing(size: 13, weight: .semibold, design: .serif)).foregroundStyle(PlateInk.bone)
+                        if let author = book.author {
+                            Text(author).font(.drawing(size: 11, design: .serif).italic()).foregroundStyle(PlateInk.muted)
+                        }
+                    }
+                    .lineLimit(1)
+                }
+            }
+        }
     }
 
     // MARK: - book
@@ -51,10 +115,31 @@ struct ReadingWidgetView: View {
 
     // MARK: - habit
 
-    private var habit: some View {
-        let streak = ReadingHabit.streak(summary.days, goalMinutes: summary.goalMinutes, now: entry.date, calendar: calendar)
+    private var streak: Int {
+        ReadingHabit.streak(summary.days, goalMinutes: summary.goalMinutes, now: entry.date, calendar: calendar)
+    }
+
+    private var streakText: String { streak == 1 ? "1 day" : "\(streak) days" }
+
+    /// The streak and today's minutes in one line, under a recap.
+    private var habitLine: some View {
         let minutes = ReadingHabit.minutesToday(summary.days, now: entry.date, calendar: calendar)
-        let streakText = streak == 1 ? "1 day" : "\(streak) days"
+        let text = streak >= 2 ? "\(streak)-day streak · \(minutes) of \(summary.goalMinutes) min"
+            : "\(minutes) of \(summary.goalMinutes) min today"
+        return HStack(spacing: 5) {
+            Flame().scaleEffect(0.7).frame(width: 14, height: 14)
+            Text(text)
+                .font(.drawing(size: 10.5, design: .serif).italic())
+                .foregroundStyle(PlateInk.muted)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(text)
+    }
+
+    private var habit: some View {
+        let minutes = ReadingHabit.minutesToday(summary.days, now: entry.date, calendar: calendar)
         return VStack(alignment: .leading, spacing: 3) {
             WidgetEyebrow("Streak")
             HStack(spacing: 6) {
@@ -76,10 +161,10 @@ struct ReadingWidgetView: View {
         .accessibilityLabel("\(streakText) streak, \(minutes) of \(summary.goalMinutes) minutes today")
     }
 
-    private var week: some View {
+    private func week(heading: String) -> some View {
         let days = ReadingHabit.week(summary.days, goalMinutes: summary.goalMinutes, now: entry.date, calendar: calendar)
         return VStack(alignment: .leading, spacing: 5) {
-            WidgetEyebrow("This week")
+            WidgetEyebrow(heading)
             GeometryReader { geo in
                 let inset: CGFloat = 5.5, width = geo.size.width
                 let step = (width - 2 * inset) / CGFloat(max(days.count - 1, 1))

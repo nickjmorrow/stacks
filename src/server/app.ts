@@ -13,6 +13,7 @@ import { listLibrary, toLibraryBook } from '../library/library.ts'
 import type { Store } from '../store/store.ts'
 import { applySync } from '../sync/sync.ts'
 import { PeopleError, peopleFor, type PeoplePort } from '../people/people.ts'
+import { currentRecap, makeRecap, type RecapPort } from '../recap/recap.ts'
 import type { KeyChecker } from './deviceKeys.ts'
 import { parseRange } from './range.ts'
 import { BadRequest, parseBookPatch, parseSyncRequest } from './validate.ts'
@@ -25,6 +26,8 @@ export interface AppDeps {
   enricher: EnricherPort
   /** The Claude call for People; absent answers 503. */
   people?: PeoplePort
+  /** The Claude call for "Just read"; absent, no recaps are written. */
+  recap?: RecapPort
   now: () => number
   timeZone?: string
   /** Largest upload accepted, in bytes (default 500 MB). */
@@ -106,6 +109,24 @@ export function createApp(deps: AppDeps): Hono {
     const upTo = raw.trim() === '' ? Number.NaN : Number(raw)
     if (!(upTo >= 0 && upTo <= 1)) throw new BadRequest('upTo must be a number from 0 to 1')
     return c.json(await peopleFor({ store, home: deps.files.home, now: deps.now, port: deps.people }, c.req.param('id'), upTo))
+  })
+
+  // "Just read": GET answers the stored recap of the book's latest session (or null); POST writes it first if needed,
+  // after the reader closes the book. A failed Claude call answers 502 and leaves the old recap.
+  app.get('/api/books/:id/recap', (c) => {
+    bookOr404(c.req.param('id'))
+    return c.json({ recap: currentRecap(store, c.req.param('id')) })
+  })
+
+  app.post('/api/books/:id/recap', async (c) => {
+    const deps2 = { store, grimoire, home: deps.files.home, now: deps.now, port: deps.recap }
+    try {
+      return c.json({ recap: await makeRecap(deps2, c.req.param('id')) })
+    } catch (err) {
+      if (err instanceof NotFoundError) throw err
+      console.error(`stacks: recap failed for ${c.req.param('id')}: ${err instanceof Error ? err.name : 'error'}`)
+      return c.json({ error: 'the recap could not be written' }, 502)
+    }
   })
 
   app.patch('/api/books/:id', async (c) => {

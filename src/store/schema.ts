@@ -122,6 +122,14 @@ CREATE TABLE IF NOT EXISTS people_cache (
   PRIMARY KEY (book_id, bucket)
 );
 
+CREATE TABLE IF NOT EXISTS recaps (
+  book_id TEXT PRIMARY KEY,
+  session_id TEXT NOT NULL,
+  end_progression REAL NOT NULL,
+  text TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS books_seq ON books (seq);
 CREATE INDEX IF NOT EXISTS positions_seq ON positions (seq);
 CREATE INDEX IF NOT EXISTS sessions_seq ON sessions (seq);

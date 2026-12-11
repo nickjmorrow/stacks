@@ -18,6 +18,7 @@ test('defaults, with ~ expanded', () => {
     db: join(homedir(), 'Library', 'Application Support', 'stacks', 'stacks.db'),
     anthropicKeyFile: join(homedir(), '.config', 'stacks', 'anthropic-key'),
     peopleModel: 'claude-opus-5-5',
+    recapModel: 'claude-sonnet-5-5',
     keysFile: join(homedir(), '.config', 'stacks', 'device-keys.json'),
     requireKey: false,
   })
@@ -31,6 +32,7 @@ test('settings from the environment', () => {
     db: '/db/s.db',
     anthropicKeyFile: join(homedir(), '.config', 'stacks', 'anthropic-key'),
     peopleModel: 'claude-opus-5-5',
+    recapModel: 'claude-sonnet-5-5',
     keysFile: join(homedir(), '.config', 'stacks', 'device-keys.json'),
     requireKey: false,
   })

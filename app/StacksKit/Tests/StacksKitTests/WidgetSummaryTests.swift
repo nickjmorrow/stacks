@@ -33,6 +33,20 @@ import Testing
         #expect(s.books[1].cover == nil)
     }
 
+    @Test func recapIsSetOnlyForBooksThatHaveOne() {
+        let books = [book("b1", "One", status: .doing, lastRead: 20), book("b2", "Two", status: .doing, lastRead: 10)]
+        let s = WidgetSummary.make(sessions: [], books: books, goalMinutes: 5, coverFiles: [], recaps: ["b1": "She lit the lamp."],
+                                   now: now, calendar: newYork)
+        #expect(s.books[0].recap == "She lit the lamp.")
+        #expect(s.books[1].recap == nil)
+    }
+
+    @Test func summaryWrittenBeforeRecapsStillReads() throws {
+        let old = #"{"generatedAt":1,"goalMinutes":5,"days":{},"books":[{"bookId":"b1","name":"One"}]}"#
+        let s = try JSONDecoder().decode(WidgetSummary.self, from: Data(old.utf8))
+        #expect(s.books[0].recap == nil)
+    }
+
     @Test func makeKeepsDaysWithReadingFromTheLast400DaysOnly() {
         let recent = habitSession("a", ended: newYork.date(byAdding: .day, value: -399, to: now)!, seconds: 60)
         let old = habitSession("b", ended: newYork.date(byAdding: .day, value: -401, to: now)!, seconds: 60)
