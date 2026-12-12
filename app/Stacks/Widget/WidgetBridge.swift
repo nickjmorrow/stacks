@@ -60,11 +60,20 @@ enum WidgetBridge {
         let since = Int64(now.addingTimeInterval(-401 * 86_400).timeIntervalSince1970 * 1000)
         let sessions = (try? store.sessions(endedAfter: since)) ?? []
         let summary = WidgetSummary.make(sessions: sessions, books: books, goalMinutes: goalMinutes, coverFiles: withFile,
-                                         recaps: recaps, now: now, calendar: .current)
+                                         recaps: recaps, places: places(shown, store: store), now: now, calendar: .current)
         do { try WidgetFiles.write(summary, in: container) } catch {
             AppLog.store.logger.error("widget summary not saved: \(AppLog.kind(error), privacy: .public)")
         }
         WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    /// Each shown book's latest saved position (any device), for where the reader left off.
+    private static func places(_ books: [LibraryBook], store: LocalStore) -> [String: WidgetPlace] {
+        var out: [String: WidgetPlace] = [:]
+        for book in books {
+            if let p = (try? store.positions(bookId: book.bookId))?.first { out[book.bookId] = WidgetPlace(p) }
+        }
+        return out
     }
 
     private static func downscaled(_ data: Data) -> Data? {

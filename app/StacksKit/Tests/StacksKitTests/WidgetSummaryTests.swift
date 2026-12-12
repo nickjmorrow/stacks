@@ -9,13 +9,24 @@ import Testing
         WidgetSummary.make(sessions: sessions, books: books, goalMinutes: 5, coverFiles: covers, now: now, calendar: newYork)
     }
 
-    @Test func makeKeepsTheFirstThreeReadingBooksMostRecentFirst() {
+    @Test func makeKeepsTheFirstFiveReadingBooksMostRecentFirst() {
         let books = [
             book("1", "One", status: .doing, lastRead: 10), book("2", "Two", status: .doing, lastRead: 50),
             book("3", "Three", status: .doing, lastRead: 30), book("4", "Four", status: .done, lastRead: 99),
             book("5", "Five", status: .doing, lastRead: 20), book("6", "Six", status: .doing, lastRead: 40),
         ]
-        #expect(make(books).books.map(\.bookId) == ["2", "6", "3"])
+        #expect(make(books).books.map(\.bookId) == ["2", "6", "3", "5", "1"])
+    }
+
+    @Test func placeComesFromTheLocatorTitleAndProgression() {
+        let p = Position(bookId: "b1", device: "d", locator: .object(["href": .string("c7.xhtml"), "title": .string(" Seven ")]),
+                         progression: 0.429, updatedAt: 1)
+        #expect(WidgetPlace(p) == WidgetPlace(chapter: "Seven", percent: 42))
+        let untitled = Position(bookId: "b1", device: "d", locator: .object(["href": .string("c7.xhtml")]), progression: 1.2, updatedAt: 1)
+        #expect(WidgetPlace(untitled) == WidgetPlace(chapter: nil, percent: 100))
+        let s = WidgetSummary.make(sessions: [], books: [book("b1", "One", status: .doing, lastRead: 1)], goalMinutes: 5, coverFiles: [],
+                                   places: ["b1": WidgetPlace(p)], now: now, calendar: newYork)
+        #expect(s.books[0].place?.percent == 42)
     }
 
     @Test func makeWithFewerThanThreeBooksKeepsThemAll() {

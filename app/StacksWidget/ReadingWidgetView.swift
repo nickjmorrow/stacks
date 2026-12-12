@@ -37,16 +37,53 @@ struct ReadingWidgetView: View {
         }
     }
 
-    /// The medium layout with its streak, then the recap (or the other books being read) underneath.
+    /// The medium layout with its streak, then underneath: the whole recap and where the reader left off, with the other
+    /// books when they fit; with no recap, where the reader left off and the other books being read with their progress.
     private var large: some View {
         VStack(alignment: .leading, spacing: 14) {
             top { habit; Spacer(minLength: 4); week(heading: "This week") }
-            if let recap {
-                justRead(recap, size: 14, lines: 9)
-            } else if summary.books.count > 1 {
-                alsoReading
+            // The rest of the plate's height is offered to ViewThatFits, which keeps the first version that fits.
+            Group {
+                if let recap {
+                    ViewThatFits(in: .vertical) {
+                        VStack(alignment: .leading, spacing: 14) { recapBlock(recap); alsoReading(limit: 2) }
+                        VStack(alignment: .leading, spacing: 14) { recapBlock(recap); alsoReading(limit: 1) }
+                        VStack(alignment: .leading, spacing: 12) { recapBlock(recap, size: 14); alsoReading(limit: 1) }
+                        recapBlock(recap)
+                    }
+                } else {
+                    ViewThatFits(in: .vertical) {
+                        ForEach([4, 3, 2, 1], id: \.self) { n in
+                            VStack(alignment: .leading, spacing: 14) { firstPlace; alsoReading(limit: n) }
+                        }
+                    }
+                }
             }
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+    }
+
+    @ViewBuilder private var firstPlace: some View {
+        if let place = summary.books.first?.place { leftOff(place) }
+    }
+
+    private func recapBlock(_ recap: String, size: CGFloat = 15) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            justRead(recap, size: size, lines: 12)
+            if let place = summary.books.first?.place { leftOff(place) }
+        }
+    }
+
+    /// "Left off in <chapter> · 42%" (or "Left off at 42%" when the position names no chapter).
+    private func leftOff(_ place: WidgetPlace) -> some View {
+        let text = place.chapter.map { "Left off in \($0) · \(place.percent)%" } ?? "Left off at \(place.percent)%"
+        return HStack(spacing: 6) {
+            PlateDot(radius: 2)
+            Text(text)
+                .font(.drawing(size: 12, design: .serif).italic())
+                .foregroundStyle(PlateInk.muted)
+                .lineLimit(1)
+                .truncationMode(.middle)
         }
     }
 
@@ -77,18 +114,14 @@ struct ReadingWidgetView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private var alsoReading: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            WidgetEyebrow("Also reading")
-            ForEach(summary.books.dropFirst(), id: \.bookId) { book in
-                Link(destination: DeepLink.url(book: book.bookId)) {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(book.name).font(.drawing(size: 13, weight: .semibold, design: .serif)).foregroundStyle(PlateInk.bone)
-                        if let author = book.author {
-                            Text(author).font(.drawing(size: 11, design: .serif).italic()).foregroundStyle(PlateInk.muted)
-                        }
-                    }
-                    .lineLimit(1)
+    /// The other books being read (after the first), each with its author and how far through it the reader is.
+    @ViewBuilder private func alsoReading(limit: Int) -> some View {
+        let others = Array(summary.books.dropFirst().prefix(limit))
+        if !others.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                WidgetEyebrow("Also reading")
+                ForEach(others, id: \.bookId) { book in
+                    Link(destination: DeepLink.url(book: book.bookId)) { OtherBook(book: book) }
                 }
             }
         }
@@ -121,11 +154,21 @@ struct ReadingWidgetView: View {
 
     private var streakText: String { streak == 1 ? "1 day" : "\(streak) days" }
 
+    private var minutesToday: Int { ReadingHabit.minutesToday(summary.days, now: entry.date, calendar: calendar) }
+
+    /// "6 of 10 minutes" until the goal is met, then just "12 minutes": for VoiceOver.
+    private var todaySpoken: String {
+        minutesToday >= summary.goalMinutes ? "\(minutesToday) minutes" : "\(minutesToday) of \(summary.goalMinutes) minutes"
+    }
+
+    /// "6 of 10 min" until the goal is met, then just "12 min".
+    private var todayText: String {
+        minutesToday >= summary.goalMinutes ? "\(minutesToday) min" : "\(minutesToday) of \(summary.goalMinutes) min"
+    }
+
     /// The streak and today's minutes in one line, under a recap.
     private var habitLine: some View {
-        let minutes = ReadingHabit.minutesToday(summary.days, now: entry.date, calendar: calendar)
-        let text = streak >= 2 ? "\(streak)-day streak · \(minutes) of \(summary.goalMinutes) min"
-            : "\(minutes) of \(summary.goalMinutes) min today"
+        let text = streak >= 2 ? "\(streak)-day streak · \(todayText)" : "\(todayText) today"
         return HStack(spacing: 5) {
             Flame().scaleEffect(0.7).frame(width: 14, height: 14)
             Text(text)
@@ -135,13 +178,12 @@ struct ReadingWidgetView: View {
                 .minimumScaleFactor(0.8)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(text)
+        .accessibilityLabel(streak >= 2 ? "\(streak)-day streak, \(todaySpoken) today" : "\(todaySpoken) today")
     }
 
     /// The streak from 2 days up; below that, today's minutes take its place (no "0 days").
     private var habit: some View {
-        let minutes = ReadingHabit.minutesToday(summary.days, now: entry.date, calendar: calendar)
-        let today = "\(minutes) of \(summary.goalMinutes) min"
+        let today = todayText
         let hasStreak = streak >= 2
         return VStack(alignment: .leading, spacing: 3) {
             WidgetEyebrow(hasStreak ? "Streak" : "Today")
@@ -163,8 +205,7 @@ struct ReadingWidgetView: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(hasStreak ? "\(streakText) streak, \(minutes) of \(summary.goalMinutes) minutes today"
-            : "\(minutes) of \(summary.goalMinutes) minutes today")
+        .accessibilityLabel(hasStreak ? "\(streakText) streak, \(todaySpoken) today" : "\(todaySpoken) today")
     }
 
     private func week(heading: String) -> some View {
@@ -200,6 +241,36 @@ struct ReadingWidgetView: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Goal met this week: \(days.filter { $0.fill >= 1 }.count) of \(days.count) days")
+    }
+}
+
+/// A book in "Also reading": its name, then its author and percent over a thin brass progress line.
+private struct OtherBook: View {
+    let book: WidgetBook
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(book.name).font(.drawing(size: 13, weight: .semibold, design: .serif)).foregroundStyle(PlateInk.bone).lineLimit(1)
+                Spacer(minLength: 4)
+                if let place = book.place {
+                    Text("\(place.percent)%").font(.drawing(size: 11)).monospacedDigit().foregroundStyle(PlateInk.muted)
+                }
+            }
+            if let author = book.author {
+                Text(author).font(.drawing(size: 11, design: .serif).italic()).foregroundStyle(PlateInk.muted).lineLimit(1)
+            }
+            if let place = book.place {
+                GeometryReader { geo in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(PlateInk.brass.opacity(0.25))
+                        Capsule().fill(PlateInk.brass).frame(width: geo.size.width * CGFloat(place.percent) / 100)
+                    }
+                }
+                .frame(height: 2)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
