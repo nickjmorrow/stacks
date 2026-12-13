@@ -1,0 +1,1360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stacks — iPhone Redesign (Library, Book Page, Reader)</title>
+<style>
+  :root {
+    /* Stacks Dark Palette (SharedUI) */
+    --color-background: #0F0A07;
+    --color-bar: #130D08;
+    --color-card: #171009;
+    --color-field: #1D150C;
+    --color-raised: #231A10;
+    --color-line: #35281A;
+    --color-text: #BEA27A;
+    --color-dim: #927F5E;
+    --color-faint: #6D5E4C;
+    --color-accent: #C98A35;
+    --color-accent-bright: #D49A4A;
+    --color-on-accent: #0F0A07;
+    --color-done: #9DB07A;
+    --color-danger: #E0806A;
+    --color-warning: #D9A04E;
+    --color-info: #8FA39A;
+    --color-record: #C98A35;
+
+    /* Cloth cover colors */
+    --cloth-oxblood: #4A1F1B;
+    --cloth-teal: #1D3433;
+    --cloth-moss: #2F3A22;
+    --cloth-slate: #515357;
+    --cloth-plum: #3B2234;
+    --cloth-tobacco: #4A3018;
+    --cloth-umber: #3D2A1C;
+
+    /* Stage */
+    --stage-bg: #171717;
+    --stage-glow: #343026;
+
+    /* Typography */
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, sans-serif;
+    --font-serif: "New York", "Iowan Old Style", Georgia, "Times New Roman", serif;
+
+    /* Spacing scale (pt/px) */
+    --space-xxs: 2px;
+    --space-xs: 4px;
+    --space-s: 8px;
+    --space-m: 12px;
+    --space-l: 16px;
+    --space-xl: 24px;
+    --space-xxl: 32px;
+
+    /* Radii (pt/px) */
+    --radius-xxs: 2px;
+    --radius-xs: 4px;
+    --radius-small: 6px;
+    --radius-control: 10px;
+    --radius-card: 12px;
+    --radius-sheet: 20px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background: radial-gradient(ellipse 75% 60% at 50% 45%, var(--stage-glow) 0%, var(--stage-bg) 75%);
+    background-color: var(--stage-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 24px 32px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .stage {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 48px;
+    flex-wrap: wrap;
+    max-width: 1320px;
+    width: 100%;
+  }
+
+  .phone-unit {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    opacity: 0;
+    transform: translateY(28px);
+    animation: phoneArrive 700ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .phone-unit:nth-child(2) {
+    animation-delay: 120ms;
+  }
+
+  .phone-unit:nth-child(3) {
+    animation-delay: 240ms;
+  }
+
+  @keyframes phoneArrive {
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .phone-caption {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #8A8275;
+  }
+
+  /* iPhone Frame: 390 x 844 */
+  .phone {
+    width: 390px;
+    aspect-ratio: 390 / 844;
+    background-color: var(--color-background);
+    border-radius: 44px;
+    border: 2px solid #3A352E;
+    box-shadow:
+      0 28px 60px rgba(0, 0, 0, 0.65),
+      0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    user-select: none;
+  }
+
+  /* Status Bar */
+  .status-bar {
+    height: 48px;
+    padding: 14px 24px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    z-index: 10;
+  }
+
+  .status-time {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--color-text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .status-icons {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--color-text);
+  }
+
+  /* Home Indicator */
+  .home-indicator {
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 134px;
+    height: 5px;
+    border-radius: 999px;
+    background-color: rgba(190, 162, 122, 0.28);
+    z-index: 20;
+    pointer-events: none;
+  }
+
+  /* Shared UI Icons */
+  .icon {
+    width: 18px;
+    height: 18px;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  /* =========================================
+     SCREEN 1: LIBRARY
+     ========================================= */
+  .lib-screen {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .lib-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px var(--space-l) 96px;
+    scrollbar-width: none;
+  }
+  .lib-scroll::-webkit-scrollbar { display: none; }
+
+  .lib-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--space-l);
+  }
+
+  .lib-title {
+    font-family: var(--font-serif);
+    font-size: 34px;
+    line-height: 38px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: var(--color-text);
+  }
+
+  .icon-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-control);
+    background-color: var(--color-field);
+    border: 1px solid var(--color-line);
+    color: var(--color-accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 150ms ease, transform 120ms ease;
+  }
+  .icon-btn:hover { background-color: var(--color-raised); }
+  .icon-btn:active { transform: scale(0.96); }
+
+  /* FilterBar */
+  .filter-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-s);
+    margin-bottom: var(--space-xl);
+  }
+
+  .menu-chip {
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background-color: var(--color-field);
+    border: 1px solid var(--color-line);
+    color: var(--color-text);
+    font-size: 13px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    transition: background-color 150ms ease, border-color 150ms ease;
+    white-space: nowrap;
+  }
+  .menu-chip:hover {
+    background-color: var(--color-raised);
+    border-color: var(--color-faint);
+  }
+
+  .filter-divider {
+    width: 1px;
+    height: 18px;
+    background-color: var(--color-line);
+    margin: 0 2px;
+  }
+
+  .sort-menu {
+    margin-left: auto;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--color-accent);
+    font-size: 13px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .sort-menu:hover {
+    background-color: var(--color-field);
+  }
+
+  /* SectionLabel */
+  .section-label {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 11px;
+    line-height: 13px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-dim);
+    margin-bottom: var(--space-m);
+  }
+  .section-count {
+    font-variant-numeric: tabular-nums;
+    color: var(--color-faint);
+  }
+
+  /* Reading Rows */
+  .reading-list {
+    background-color: var(--color-card);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+    overflow: hidden;
+    margin-bottom: var(--space-xl);
+  }
+
+  .reading-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-m);
+    padding: var(--space-m) var(--space-l);
+    position: relative;
+    cursor: pointer;
+    transition: background-color 150ms ease;
+  }
+  .reading-row:hover {
+    background-color: var(--color-raised);
+  }
+  .reading-row + .reading-row::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: var(--space-l);
+    right: var(--space-l);
+    height: 1px;
+    background-color: var(--color-line);
+  }
+
+  .cover-thumb {
+    width: 48px;
+    height: 66px;
+    border-radius: var(--radius-xs);
+    flex-shrink: 0;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+
+  .reading-meta {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .book-row-title {
+    font-family: var(--font-serif);
+    font-size: 17px;
+    line-height: 21px;
+    font-weight: 600;
+    color: var(--color-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .book-row-author {
+    font-size: 13px;
+    line-height: 16px;
+    color: var(--color-dim);
+  }
+
+  .progress-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .progress-line {
+    flex: 1;
+    height: 3px;
+    border-radius: 999px;
+    background-color: var(--color-line);
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background-color: var(--color-accent);
+  }
+
+  .progress-pct {
+    font-size: 12px;
+    line-height: 14px;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-dim);
+    min-width: 24px;
+    text-align: right;
+  }
+
+  /* Cover Grid */
+  .cover-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-m);
+    margin-bottom: var(--space-xl);
+  }
+
+  .grid-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    cursor: pointer;
+  }
+
+  .grid-cover {
+    width: 100%;
+    aspect-ratio: 134 / 176;
+    border-radius: var(--radius-xs);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    transition: transform 150ms ease;
+  }
+  .grid-item:hover .grid-cover {
+    transform: translateY(-2px);
+  }
+
+  .grid-title {
+    font-family: var(--font-serif);
+    font-size: 13px;
+    line-height: 16px;
+    font-weight: 500;
+    color: var(--color-text);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* Bottom SearchField */
+  .lib-search-dock {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 12px var(--space-l) 26px;
+    background: linear-gradient(to top, var(--color-background) 65%, rgba(15, 10, 7, 0));
+    pointer-events: none;
+  }
+
+  .search-field {
+    pointer-events: auto;
+    height: 44px;
+    border-radius: 999px;
+    background-color: var(--color-raised);
+    border: 1px solid var(--color-line);
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    transition: border-color 150ms ease;
+  }
+  .search-field:focus-within {
+    border-color: var(--color-accent);
+  }
+
+  .search-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 18px;
+  }
+  .search-input::placeholder {
+    color: var(--color-dim);
+  }
+
+  /* =========================================
+     SCREEN 2: BOOK PAGE
+     ========================================= */
+  .book-screen {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .nav-bar {
+    height: 48px;
+    padding: 0 var(--space-l);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .back-btn {
+    width: 44px;
+    height: 44px;
+    margin-left: -8px;
+    border-radius: var(--radius-control);
+    background: transparent;
+    border: none;
+    color: var(--color-accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .back-btn:hover { background-color: var(--color-field); }
+
+  .nav-title {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--color-text);
+    letter-spacing: -0.01em;
+  }
+
+  .nav-spacer {
+    width: 36px;
+  }
+
+  .book-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: var(--space-s) var(--space-l) 32px;
+    scrollbar-width: none;
+  }
+  .book-scroll::-webkit-scrollbar { display: none; }
+
+  .book-hero {
+    display: flex;
+    gap: var(--space-l);
+    margin-bottom: var(--space-xl);
+  }
+
+  .book-hero-cover {
+    width: 108px;
+    height: 148px;
+    border-radius: var(--radius-xs);
+    background-color: var(--cloth-oxblood);
+    flex-shrink: 0;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+
+  .book-hero-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .book-hero-title {
+    font-family: var(--font-serif);
+    font-size: 22px;
+    line-height: 26px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--color-text);
+  }
+
+  .book-hero-author {
+    font-size: 14px;
+    line-height: 18px;
+    color: var(--color-dim);
+  }
+
+  .book-hero-summary {
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--color-text);
+    opacity: 0.88;
+    margin-top: 2px;
+  }
+
+  /* Primary Button */
+  .primary-btn {
+    width: 100%;
+    height: 44px;
+    border-radius: var(--radius-card);
+    border: none;
+    background: linear-gradient(180deg, var(--color-accent-bright) 0%, var(--color-accent) 100%);
+    color: var(--color-on-accent);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    margin-bottom: var(--space-m);
+    transition: opacity 150ms ease, transform 120ms ease;
+  }
+  .primary-btn:hover { opacity: 0.94; }
+  .primary-btn:active { transform: scale(0.985); }
+
+  /* SegmentedPill */
+  .segmented-pill {
+    position: relative;
+    height: 44px;
+    padding: 4px;
+    border-radius: 999px;
+    background-color: var(--color-field);
+    border: 1px solid var(--color-line);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    margin-bottom: var(--space-l);
+  }
+
+  .seg-thumb {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 4px;
+    width: calc((100% - 8px) / 4);
+    border-radius: 999px;
+    background-color: rgba(201, 138, 53, 0.18);
+    border: 1px solid var(--color-accent);
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+
+  .seg-btn {
+    position: relative;
+    z-index: 1;
+    background: transparent;
+    border: none;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-dim);
+    cursor: pointer;
+    transition: color 200ms ease;
+  }
+  .seg-btn.active {
+    color: var(--color-text);
+    font-weight: 600;
+  }
+
+  /* Rating & Tags Card */
+  .meta-card {
+    background-color: var(--color-card);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+    margin-bottom: var(--space-l);
+    overflow: hidden;
+  }
+
+  .meta-row {
+    min-height: 44px;
+    padding: 10px var(--space-l);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .meta-row + .meta-row {
+    border-top: 1px solid var(--color-line);
+  }
+
+  .stars {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .star-btn {
+    background: transparent;
+    border: none;
+    padding: 2px;
+    color: var(--color-faint);
+    cursor: pointer;
+    display: inline-flex;
+    transition: color 150ms ease, transform 120ms ease;
+  }
+  .star-btn.filled {
+    color: var(--color-accent);
+  }
+  .star-btn:active { transform: scale(0.9); }
+
+  .tags-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .chip-tag {
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background-color: var(--color-field);
+    border: 1px solid var(--color-line);
+    color: var(--color-text);
+    font-size: 12px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .chip-edit {
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: transparent;
+    border: 1px solid var(--color-line);
+    color: var(--color-accent);
+    font-size: 12px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+  }
+  .chip-edit:hover {
+    background-color: var(--color-field);
+  }
+
+  .row-label {
+    font-size: 15px;
+    color: var(--color-text);
+  }
+
+  .row-placeholder {
+    font-size: 14px;
+    color: var(--color-faint);
+  }
+
+  /* Highlights & Notes */
+  .notes-card {
+    background-color: var(--color-card);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+    padding: var(--space-l);
+  }
+
+  .notes-empty {
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--color-dim);
+  }
+
+  /* =========================================
+     SCREEN 3: READER
+     ========================================= */
+  .reader-screen {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background-color: #120E09;
+    overflow: hidden;
+  }
+
+  .reader-top-bar {
+    background-color: var(--color-bar);
+    border-bottom: 1px solid var(--color-line);
+    padding: 6px var(--space-l) 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .back-pill {
+    height: 32px;
+    padding: 0 12px 0 8px;
+    border-radius: 999px;
+    background-color: var(--color-field);
+    border: 1px solid var(--color-line);
+    color: var(--color-accent);
+    font-size: 13px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+  }
+  .back-pill:hover { background-color: var(--color-raised); }
+
+  .reader-actions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .reader-icon-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-small);
+    background: transparent;
+    border: none;
+    color: var(--color-text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-family: var(--font-serif);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .reader-icon-btn:hover {
+    background-color: var(--color-field);
+    color: var(--color-accent);
+  }
+
+  .reader-body {
+    flex: 1;
+    padding: 20px 24px;
+    overflow: hidden;
+  }
+
+  .chapter-heading {
+    font-family: var(--font-serif);
+    font-size: 19px;
+    line-height: 24px;
+    font-weight: 700;
+    color: var(--color-text);
+    margin-bottom: 16px;
+  }
+
+  .reader-prose {
+    font-family: var(--font-serif);
+    font-size: 17px;
+    line-height: 25px;
+    letter-spacing: 0.01em;
+    color: var(--color-text);
+  }
+
+  .reader-prose p + p {
+    text-indent: 1.8em;
+    margin-top: 6px;
+  }
+
+  /* Reader Bottom Bar */
+  .reader-bottom-bar {
+    background-color: var(--color-bar);
+    border-top: 1px solid var(--color-line);
+    padding: 12px var(--space-l) 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .reader-bar-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .reader-chapter-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-text);
+  }
+
+  .reader-sub-label {
+    font-size: 12px;
+    color: var(--color-dim);
+  }
+
+  .scrubber {
+    position: relative;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+  }
+
+  .scrubber-track {
+    width: 100%;
+    height: 4px;
+    border-radius: 999px;
+    background-color: var(--color-line);
+    position: relative;
+  }
+
+  .scrubber-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background-color: var(--color-accent);
+  }
+
+  .scrubber-thumb {
+    position: absolute;
+    left: 0%;
+    top: 50%;
+    transform: translate(-2px, -50%);
+    width: 12px;
+    height: 12px;
+    border-radius: 999px;
+    background-color: var(--color-accent);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+    transition: transform 150ms ease;
+  }
+  .scrubber:hover .scrubber-thumb {
+    transform: translate(-2px, -50%) scale(1.25);
+  }
+
+  .reader-page-meta {
+    font-size: 12px;
+    color: var(--color-dim);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Responsive */
+  @media (max-width: 1280px) {
+    .stage {
+      gap: 28px;
+    }
+  }
+
+  @media (max-width: 440px) {
+    body {
+      padding: 24px 12px;
+    }
+    .phone {
+      width: 100%;
+      max-width: 390px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .phone-unit {
+      opacity: 1;
+      transform: none;
+      animation: none;
+    }
+  }
+</style>
+</head>
+<body>
+
+  <main class="stage">
+
+    <!-- =====================================
+         1. LIBRARY
+         ===================================== -->
+    <section class="phone-unit" aria-label="Library screen">
+      <div class="phone-caption">1 · Library</div>
+      <div class="phone">
+        <div class="status-bar">
+          <span class="status-time">9:47</span>
+          <div class="status-icons" aria-hidden="true">
+            <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor">
+              <rect x="1" y="8" width="2.5" height="4" rx="0.75"/>
+              <rect x="5" y="5.5" width="2.5" height="6.5" rx="0.75"/>
+              <rect x="9" y="3" width="2.5" height="9" rx="0.75"/>
+              <rect x="13" y="0.5" width="2.5" height="11.5" rx="0.75" opacity="0.35"/>
+            </svg>
+            <svg width="15" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
+              <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
+              <circle cx="12" cy="20" r="1" fill="currentColor"/>
+            </svg>
+            <svg width="24" height="12" viewBox="0 0 24 12" fill="none">
+              <rect x="1" y="1.5" width="19" height="9" rx="2.5" stroke="currentColor" stroke-width="1.2"/>
+              <rect x="2.5" y="3" width="16" height="6" rx="1.2" fill="currentColor"/>
+              <path d="M21.5 4.5v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="lib-screen">
+          <div class="lib-scroll">
+            <div class="lib-header">
+              <h1 class="lib-title">Stacks</h1>
+              <button class="icon-btn" type="button" aria-label="More options">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
+                  <circle cx="5" cy="12" r="1.25" fill="currentColor"/>
+                  <circle cx="12" cy="12" r="1.25" fill="currentColor"/>
+                  <circle cx="19" cy="12" r="1.25" fill="currentColor"/>
+                </svg>
+              </button>
+            </div>
+
+            <div class="filter-bar">
+              <button class="menu-chip" type="button">
+                Status
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9"/>
+                </svg>
+              </button>
+              <button class="menu-chip" type="button">
+                Other
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9"/>
+                </svg>
+              </button>
+              <span class="filter-divider" aria-hidden="true"></span>
+              <button class="sort-menu" type="button">
+                Recently read
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="5" x2="12" y2="19"/>
+                  <polyline points="19 12 12 19 5 12"/>
+                </svg>
+              </button>
+            </div>
+
+            <div class="section-label">
+              <span>Reading</span>
+              <span class="section-count">2</span>
+            </div>
+
+            <div class="reading-list">
+              <div class="reading-row">
+                <div class="cover-thumb" style="background-color: var(--cloth-oxblood);"></div>
+                <div class="reading-meta">
+                  <div class="book-row-title">Salt and Static</div>
+                  <div class="book-row-author">Jonah Reyes</div>
+                  <div class="progress-wrap">
+                    <div class="progress-line">
+                      <div class="progress-fill" style="width: 0%;"></div>
+                    </div>
+                    <span class="progress-pct">0%</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="reading-row">
+                <div class="cover-thumb" style="background-color: var(--cloth-teal);"></div>
+                <div class="reading-meta">
+                  <div class="book-row-title">The Lantern Keeper</div>
+                  <div class="book-row-author">Mara Ellison</div>
+                  <div class="progress-wrap">
+                    <div class="progress-line">
+                      <div class="progress-fill" style="width: 34%;"></div>
+                    </div>
+                    <span class="progress-pct">34%</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="section-label">
+              <span>Want to read</span>
+              <span class="section-count">3</span>
+            </div>
+
+            <div class="cover-grid">
+              <div class="grid-item">
+                <div class="grid-cover" style="background-color: var(--cloth-oxblood);"></div>
+                <div class="grid-title">Winter Kitchen</div>
+              </div>
+              <div class="grid-item">
+                <div class="grid-cover" style="background-color: var(--cloth-slate);"></div>
+                <div class="grid-title">How Bridges Hold</div>
+              </div>
+              <div class="grid-item">
+                <div class="grid-cover" style="background-color: var(--cloth-moss);"></div>
+                <div class="grid-title">A Field Guide to...</div>
+              </div>
+            </div>
+
+            <div class="section-label">
+              <span>Read</span>
+              <span class="section-count">2</span>
+            </div>
+
+            <div class="cover-grid" style="margin-bottom: 0;">
+              <div class="grid-item">
+                <div class="grid-cover" style="background-color: var(--cloth-plum);"></div>
+              </div>
+              <div class="grid-item">
+                <div class="grid-cover" style="background-color: var(--cloth-tobacco);"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="lib-search-dock">
+            <div class="search-field">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="var(--color-dim)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="7"/>
+                <line x1="20" y1="20" x2="16.65" y2="16.65"/>
+              </svg>
+              <input class="search-input" type="text" placeholder="Title, author, tag, who recommended it" aria-label="Search library">
+            </div>
+          </div>
+        </div>
+
+        <div class="home-indicator"></div>
+      </div>
+    </section>
+
+    <!-- =====================================
+         2. BOOK PAGE
+         ===================================== -->
+    <section class="phone-unit" aria-label="Book page screen">
+      <div class="phone-caption">2 · Book Page</div>
+      <div class="phone">
+        <div class="status-bar">
+          <span class="status-time">9:48</span>
+          <div class="status-icons" aria-hidden="true">
+            <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor">
+              <rect x="1" y="8" width="2.5" height="4" rx="0.75"/>
+              <rect x="5" y="5.5" width="2.5" height="6.5" rx="0.75"/>
+              <rect x="9" y="3" width="2.5" height="9" rx="0.75"/>
+              <rect x="13" y="0.5" width="2.5" height="11.5" rx="0.75" opacity="0.35"/>
+            </svg>
+            <svg width="15" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
+              <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
+              <circle cx="12" cy="20" r="1" fill="currentColor"/>
+            </svg>
+            <svg width="24" height="12" viewBox="0 0 24 12" fill="none">
+              <rect x="1" y="1.5" width="19" height="9" rx="2.5" stroke="currentColor" stroke-width="1.2"/>
+              <rect x="2.5" y="3" width="16" height="6" rx="1.2" fill="currentColor"/>
+              <path d="M21.5 4.5v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="book-screen">
+          <div class="nav-bar">
+            <button class="back-btn" type="button" aria-label="Back to Library">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 18 9 12 15 6"/>
+              </svg>
+            </button>
+            <span class="nav-title">Salt and Static</span>
+            <span class="nav-spacer"></span>
+          </div>
+
+          <div class="book-scroll">
+            <div class="book-hero">
+              <div class="book-hero-cover"></div>
+              <div class="book-hero-info">
+                <h2 class="book-hero-title">Salt and Static</h2>
+                <div class="book-hero-author">Jonah Reyes · 2021</div>
+                <p class="book-hero-summary">A radio operator on a drifting rig hears tomorrow’s weather.</p>
+              </div>
+            </div>
+
+            <button class="primary-btn" type="button">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H12v18H4.5A2.5 2.5 0 0 1 2 18.5v-13z"/>
+                <path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H12v18h7.5a2.5 2.5 0 0 0 2.5-2.5v-13z"/>
+              </svg>
+              Read
+            </button>
+
+            <div class="segmented-pill" role="tablist" aria-label="Reading state">
+              <div class="seg-thumb" style="transform: translateX(100%);"></div>
+              <button class="seg-btn" type="button" data-index="0">Want</button>
+              <button class="seg-btn active" type="button" data-index="1">Reading</button>
+              <button class="seg-btn" type="button" data-index="2">Read</button>
+              <button class="seg-btn" type="button" data-index="3">Gave up</button>
+            </div>
+
+            <div class="meta-card">
+              <div class="meta-row">
+                <div class="stars" aria-label="Rating">
+                  <button class="star-btn" type="button" aria-label="1 star">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                  </button>
+                  <button class="star-btn" type="button" aria-label="2 stars">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                  </button>
+                  <button class="star-btn" type="button" aria-label="3 stars">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                  </button>
+                  <button class="star-btn" type="button" aria-label="4 stars">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                  </button>
+                  <button class="star-btn" type="button" aria-label="5 stars">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                  </button>
+                </div>
+
+                <div class="tags-group">
+                  <span class="chip-tag">short</span>
+                  <button class="chip-edit" type="button">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 20h9"/>
+                      <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+                    </svg>
+                    Edit
+                  </button>
+                </div>
+              </div>
+
+              <div class="meta-row">
+                <span class="row-label">Recommended by</span>
+                <span class="row-placeholder">Who told you about it</span>
+              </div>
+            </div>
+
+            <div class="section-label">
+              <span>Highlights &amp; Notes</span>
+            </div>
+
+            <div class="notes-card">
+              <p class="notes-empty">None yet. Select text while reading to add one.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="home-indicator"></div>
+      </div>
+    </section>
+
+    <!-- =====================================
+         3. READER
+         ===================================== -->
+    <section class="phone-unit" aria-label="Reader screen">
+      <div class="phone-caption">3 · Reader</div>
+      <div class="phone">
+        <div class="status-bar" style="background-color: var(--color-bar);">
+          <span class="status-time">9:48</span>
+          <div class="status-icons" aria-hidden="true">
+            <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor">
+              <rect x="1" y="8" width="2.5" height="4" rx="0.75"/>
+              <rect x="5" y="5.5" width="2.5" height="6.5" rx="0.75"/>
+              <rect x="9" y="3" width="2.5" height="9" rx="0.75"/>
+              <rect x="13" y="0.5" width="2.5" height="11.5" rx="0.75" opacity="0.35"/>
+            </svg>
+            <svg width="15" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
+              <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
+              <circle cx="12" cy="20" r="1" fill="currentColor"/>
+            </svg>
+            <svg width="24" height="12" viewBox="0 0 24 12" fill="none">
+              <rect x="1" y="1.5" width="19" height="9" rx="2.5" stroke="currentColor" stroke-width="1.2"/>
+              <rect x="2.5" y="3" width="16" height="6" rx="1.2" fill="currentColor"/>
+              <path d="M21.5 4.5v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="reader-screen">
+          <div class="reader-top-bar">
+            <button class="back-pill" type="button">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 18 9 12 15 6"/>
+              </svg>
+              Back to book
+            </button>
+
+            <div class="reader-actions">
+              <button class="reader-icon-btn" type="button" aria-label="Search in book">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="7"/>
+                  <line x1="20" y1="20" x2="16.65" y2="16.65"/>
+                </svg>
+              </button>
+              <button class="reader-icon-btn" type="button" aria-label="Table of contents">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
+                  <line x1="8" y1="6" x2="21" y2="6"/>
+                  <line x1="8" y1="12" x2="21" y2="12"/>
+                  <line x1="8" y1="18" x2="21" y2="18"/>
+                  <circle cx="4" cy="6" r="1" fill="currentColor"/>
+                  <circle cx="4" cy="12" r="1" fill="currentColor"/>
+                  <circle cx="4" cy="18" r="1" fill="currentColor"/>
+                </svg>
+              </button>
+              <button class="reader-icon-btn" type="button" aria-label="People in this book">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                  <circle cx="9" cy="7" r="3"/>
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                  <path d="M16 3.13a3 3 0 0 1 0 5.75"/>
+                </svg>
+              </button>
+              <button class="reader-icon-btn" type="button" aria-label="Text settings">AA</button>
+            </div>
+          </div>
+
+          <div class="reader-body">
+            <h2 class="chapter-heading">Chapter 1</h2>
+            <div class="reader-prose">
+              <p>The morning came in slowly, the way it does in places that are used to waiting. Somewhere below, a door opened and closed again, and the sound carried up the stairs and settled in the room like dust. There was time yet; there was always, it seemed, a little more time than anyone expected, and never quite enough to spend it well.</p>
+              <p>The morning came in slowly, the way it does in places that are used to waiting. Somewhere below, a door opened and closed again, and the sound carried up the stairs and settled in the room like dust. There was time yet; there was always, it seemed, a little more time than anyone expected, and never quite enough to spend it well.</p>
+              <p>The morning came in slowly, the way it does in places that are used to waiting. Somewhere below, a door opened and closed again, and the sound carried up the stairs and settled in the room like dust.</p>
+            </div>
+          </div>
+
+          <div class="reader-bottom-bar">
+            <div class="reader-bar-row">
+              <span class="reader-chapter-label">Chapter 1</span>
+              <span class="reader-sub-label">Last page in chapter</span>
+            </div>
+
+            <div class="scrubber" role="slider" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div class="scrubber-track">
+                <div class="scrubber-fill"></div>
+                <div class="scrubber-thumb"></div>
+              </div>
+            </div>
+
+            <div class="reader-page-meta">Page 1 of 4 · 0%</div>
+          </div>
+        </div>
+
+        <div class="home-indicator"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // Interactive SegmentedPill on Book Page
+    const segButtons = document.querySelectorAll('.seg-btn');
+    const segThumb = document.querySelector('.seg-thumb');
+
+    segButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.index);
+        segButtons.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        segThumb.style.transform = `translateX(${idx * 100}%)`;
+      });
+    });
+
+    // Interactive 5-star rating on Book Page
+    const starButtons = document.querySelectorAll('.star-btn');
+    starButtons.forEach((star, index) => {
+      star.addEventListener('click', () => {
+        starButtons.forEach((s, i) => {
+          const filled = i <= index;
+          s.classList.toggle('filled', filled);
+          const poly = s.querySelector('polygon');
+          poly.setAttribute('fill', filled ? 'currentColor' : 'none');
+        });
+      });
+    });
+
+    // Interactive Scrubber on Reader
+    const scrubber = document.querySelector('.scrubber');
+    const scrubberFill = document.querySelector('.scrubber-fill');
+    const scrubberThumb = document.querySelector('.scrubber-thumb');
+    const pageMeta = document.querySelector('.reader-page-meta');
+
+    scrubber.addEventListener('click', (e) => {
+      const rect = scrubber.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      const pct = Math.round(ratio * 100);
+      const page = Math.min(4, Math.max(1, Math.ceil(ratio * 4) || 1));
+      scrubberFill.style.width = `${pct}%`;
+      scrubberThumb.style.left = `${pct}%`;
+      scrubber.setAttribute('aria-valuenow', pct);
+      pageMeta.textContent = `Page ${page} of 4 · ${pct}%`;
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stacks — iPhone Redesign</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      /* Stacks SharedUI — Dark Appearance */
+      --color-background: #0F0A07;
+      --color-bar: #130D08;
+      --color-card: #171009;
+      --color-field: #1D150C;
+      --color-raised: #231A10;
+      --color-line: #35281A;
+      --color-text: #BEA27A;
+      --color-dim: #927F5E;
+      --color-faint: #6D5E4C;
+      --color-accent: #C98A35;
+      --color-accent-bright: #D49A4A;
+      --color-on-accent: #0F0A07;
+      --color-done: #9DB07A;
+      --color-danger: #E0806A;
+      --color-warning: #D9A04E;
+      --color-info: #8FA39A;
+      --color-record: #C98A35;
+
+      /* Extra named colors */
+      --color-prose: #DCD0B2;
+      --color-bone: #E8DCC0;
+      --color-cloth-oxblood: #6E322C;
+      --color-cloth-teal: #284C59;
+      --color-cloth-brick: #8C4A3E;
+      --color-cloth-slate: #5E6873;
+      --color-cloth-moss: #3F5E3D;
+      --color-cloth-plum: #4F3E70;
+      --color-cloth-mustard: #9E7C32;
+
+      /* Spacing scale (pt/px) */
+      --space-xxs: 2px;
+      --space-xs: 4px;
+      --space-s: 8px;
+      --space-m: 12px;
+      --space-l: 16px;
+      --space-xl: 24px;
+      --space-xxl: 32px;
+
+      /* Corner radii */
+      --radius-xxs: 2px;
+      --radius-xs: 4px;
+      --radius-small: 6px;
+      --radius-control: 10px;
+      --radius-card: 12px;
+      --radius-sheet: 20px;
+      --radius-widget: 22px;
+      --radius-widget-inset: 16px;
+
+      /* Typography */
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+      --font-serif: "New York", "Newsreader", Georgia, "Times New Roman", serif;
+
+      /* Motion */
+      --motion-press: 150ms;
+      --motion-standard: 280ms;
+      --motion-settle: 400ms;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      background-color: var(--color-background);
+      color: var(--color-text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: var(--color-background);
+      padding: var(--space-xl) var(--space-xl) 64px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Stage Header */
+    .stage-header {
+      width: 100%;
+      max-width: 1266px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-l);
+      padding-bottom: var(--space-l);
+      margin-bottom: var(--space-xl);
+      border-bottom: 1px solid var(--color-line);
+    }
+
+    .stage-brand {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-m);
+    }
+
+    .stage-title {
+      font-family: var(--font-serif);
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--color-text);
+      letter-spacing: -0.01em;
+    }
+
+    .stage-meta {
+      font-size: 13px;
+      color: var(--color-dim);
+    }
+
+    .stage-note {
+      font-size: 12px;
+      color: var(--color-dim);
+      text-align: right;
+    }
+
+    .stage-note strong {
+      color: var(--color-text);
+      font-weight: 600;
+    }
+
+    /* Phones Row */
+    .phones-stage {
+      width: 100%;
+      max-width: 1266px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 48px;
+    }
+
+    .phone-unit {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-m);
+      flex: 0 0 390px;
+      opacity: 0;
+      transform: translateY(24px);
+      animation: phoneArrive 700ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .phone-unit:nth-child(2) { animation-delay: 120ms; }
+    .phone-unit:nth-child(3) { animation-delay: 240ms; }
+
+    @keyframes phoneArrive {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .phone-caption {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 var(--space-xs);
+    }
+
+    .phone-label {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--color-dim);
+    }
+
+    .phone-index {
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--color-faint);
+    }
+
+    /* iPhone Frame */
+    .phone {
+      width: 390px;
+      aspect-ratio: 390 / 844;
+      background-color: var(--color-background);
+      border-radius: 44px;
+      border: 1px solid var(--color-line);
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 200ms ease;
+    }
+
+    .phone:hover {
+      border-color: var(--color-faint);
+    }
+
+    /* Status Bar */
+    .status-bar {
+      height: 48px;
+      padding: 14px 24px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .status-time {
+      font-size: 14px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--color-text);
+      letter-spacing: -0.01em;
+    }
+
+    .status-icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--color-text);
+    }
+
+    .status-dots {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .status-dots span {
+      width: 3.5px;
+      height: 3.5px;
+      border-radius: 50%;
+      background-color: currentColor;
+    }
+
+    .status-dots span:nth-child(4) {
+      opacity: 0.35;
+    }
+
+    /* Home Indicator */
+    .home-indicator {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 134px;
+      height: 5px;
+      border-radius: 999px;
+      background-color: var(--color-faint);
+      opacity: 0.5;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    /* Shared UI Helpers */
+    .icon-svg {
+      width: 18px;
+      height: 18px;
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .section-label {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-s);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--color-dim);
+    }
+
+    .section-count {
+      font-variant-numeric: tabular-nums;
+      color: var(--color-faint);
+    }
+
+    .hairline {
+      height: 1px;
+      background-color: var(--color-line);
+      width: 100%;
+    }
+
+    /* Cloth Book Cover */
+    .cloth-cover {
+      border-radius: var(--radius-small);
+      position: relative;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .cloth-cover::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 6px;
+      background: linear-gradient(90deg, rgba(0, 0, 0, 0.24), rgba(255, 255, 255, 0.05) 55%, transparent);
+      pointer-events: none;
+    }
+
+    .cloth-oxblood { background-color: var(--color-cloth-oxblood); }
+    .cloth-teal { background-color: var(--color-cloth-teal); }
+    .cloth-brick { background-color: var(--color-cloth-brick); }
+    .cloth-slate { background-color: var(--color-cloth-slate); }
+    .cloth-moss { background-color: var(--color-cloth-moss); }
+    .cloth-plum { background-color: var(--color-cloth-plum); }
+    .cloth-mustard { background-color: var(--color-cloth-mustard); }
+
+    /* =========================================================
+       SCREEN 1: LIBRARY
+       ========================================================= */
+    .lib-screen {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .lib-scroll {
+      flex: 1;
+      padding: var(--space-s) var(--space-l) 88px;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xl);
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+
+    .lib-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .lib-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: var(--space-xs);
+    }
+
+    .lib-title {
+      font-family: var(--font-serif);
+      font-size: 34px;
+      font-weight: 700;
+      line-height: 1.12;
+      color: var(--color-text);
+      letter-spacing: -0.02em;
+    }
+
+    .circle-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      background-color: var(--color-field);
+      border: 1px solid var(--color-line);
+      color: var(--color-text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color var(--motion-press) ease, border-color var(--motion-press) ease;
+    }
+
+    .circle-btn:hover {
+      background-color: var(--color-raised);
+      border-color: var(--color-faint);
+    }
+
+    /* FilterBar */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-s);
+      margin-top: calc(var(--space-m) * -1);
+    }
+
+    .filter-chips {
+      display: flex;
+      align-items: center;
+      gap: var(--space-s);
+    }
+
+    .menu-chip {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background-color: var(--color-field);
+      border: 1px solid var(--color-line);
+      color: var(--color-text);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: background-color var(--motion-press) ease, border-color var(--motion-press) ease, color var(--motion-press) ease;
+    }
+
+    .menu-chip:hover {
+      background-color: var(--color-raised);
+    }
+
+    .menu-chip.is-active {
+      background-color: rgba(201, 138, 53, 0.16);
+      border-color: var(--color-accent);
+      color: var(--color-accent-bright);
+    }
+
+    .filter-divider {
+      width: 1px;
+      height: 20px;
+      background-color: var(--color-line);
+      flex-shrink: 0;
+    }
+
+    .sort-chip {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background-color: var(--color-field);
+      border: 1px solid var(--color-line);
+      color: var(--color-text);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color var(--motion-press) ease;
+    }
+
+    .sort-chip:hover {
+      background-color: var(--color-raised);
+    }
+
+    .sort-chip svg {
+      color: var(--color-accent);
+    }
+
+    /* Library Sections */
+    .lib-section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-m);
+    }
+
+    /* Reading Card */
+    .reading-card {
+      background-color: var(--color-card);
+      border: 1px solid var(--color-line);
+      border-radius: var(--radius-card);
+      overflow: hidden;
+    }
+
+    .reading-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-m);
+      padding: var(--space-m) var(--space-l);
+      cursor: pointer;
+      transition: background-color var(--motion-press) ease;
+    }
+
+    .reading-row:hover {
+      background-color: var(--color-raised);
+    }
+
+    .reading-row + .reading-row {
+      border-top: 1px solid var(--color-line);
+    }
+
+    .reading-cover {
+      width: 48px;
+      height: 68px;
+    }
+
+    .reading-meta {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .reading-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-s);
+    }
+
+    .reading-title {
+      font-family: var(--font-serif);
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--color-text);
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .reading-pct {
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--color-accent);
+      flex-shrink: 0;
+    }
+
+    .reading-author {
+      font-size: 13px;
+      color: var(--color-dim);
+      line-height: 1.2;
+    }
+
+    .progress-line {
+      height: 3px;
+      border-radius: 999px;
+      background-color: var(--color-line);
+      overflow: hidden;
+      margin-top: var(--space-xs);
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background-color: var(--color-accent);
+      width: 4px;
+      transition: width var(--motion-settle) ease;
+    }
+
+    /* Cover Grid */
+    .cover-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--space-m);
+    }
+
+    .grid-book {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-s);
+      cursor: pointer;
+    }
+
+    .grid-cover {
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      border-radius: var(--radius-control);
+      transition: transform var(--motion-press) ease;
+    }
+
+    .grid-book:hover .grid-cover {
+      transform: translateY(-2px);
+    }
+
+    .grid-title {
+      font-family: var(--font-serif);
+      font-size: 13px;
+      font-weight: 400;
+      line-height: 1.25;
+      color: var(--color-text);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* Floating SearchField */
+    .lib-search-dock {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: var(--space-m) var(--space-l) var(--space-xl);
+      background: linear-gradient(180deg, rgba(15, 10, 7, 0) 0%, rgba(15, 10, 7, 0.92) 32%, var(--color-background) 100%);
+      pointer-events: none;
+    }
+
+    .search-field {
+      pointer-events: auto;
+      height: 44px;
+      padding: 0 var(--space-m);
+      border-radius: var(--radius-control);
+      background-color: var(--color-field);
+      border: 1px solid var(--color-line);
+      display: flex;
+      align-items: center;
+      gap: var(--space-s);
+      color: var(--color-faint);
+    }
+
+    .search-field input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: none;
+      outline: none;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      color: var(--color-text);
+    }
+
+    .search-field input::placeholder {
+      color: var(--color-faint);
+    }
+
+    /* =========================================================
+       SCREEN 2: BOOK PAGE
+       ========================================================= */
+    .book-nav {
+      height: 52px;
+      padding: 0 var(--space-l);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .book-nav-title {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--color-text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .book-nav-spacer {
+      width: 44px;
+      height: 44px;
+    }
+
+    .book-scroll {
+      flex: 1;
+      padding: var(--space-m) var(--space-l) var(--space-xxl);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xl);
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+
+    .book-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .book-hero {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-l);
+    }
+
+    .book-hero-cover {
+      width: 108px;
+      height: 156px;
+      border-radius: var(--radius-control);
+    }
+
+    .book-hero-info {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-s);
+      padding-top: var(--space-xs);
+    }
+
+    .book-hero-title {
+      font-family: var(--font-serif);
+      font-size: 22px;
+      font-weight: 600;
+      line-height: 1.2;
+      color: var(--color-text);
+      letter-spacing: -0.01em;
+    }
+
+    .book-hero-author {
+      font-size: 13px;
+      color: var(--color-dim);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .book-hero-summary {
+      font-family: var(--font-serif);
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--color-dim);
+      margin-top: var(--space-xs);
+    }
+
+    /* Primary Actions Group */
+    .book-actions {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-m);
+    }
+
+    .primary-btn {
+      width: 100%;
+      height: 44px;
+      border-radius: var(--radius-card);
+      border: none;
+      background: linear-gradient(180deg, var(--color-accent-bright) 0%, var(--color-accent) 100%);
+      color: var(--color-on-accent);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-s);
+      cursor: pointer;
+      transition: filter var(--motion-press) ease, transform var(--motion-press) ease;
+    }
+
+    .primary-btn:hover {
+      filter: brightness(1.06);
+    }
+
+    .primary-btn:active {
+      transform: scale(0.99);
+    }
+
+    /* SegmentedPill */
+    .segmented-pill {
+      position: relative;
+      height: 44px;
+      padding: 3px;
+      border-radius: 999px;
+      background-color: var(--color-field);
+      border: 1px solid var(--color-line);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      align-items: center;
+    }
+
+    .segmented-thumb {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      left: 3px;
+      width: calc((100% - 6px) / 4);
+      border-radius: 999px;
+      background-color: rgba(201, 138, 53, 0.18);
+      border: 1px solid var(--color-accent);
+      transition: transform var(--motion-standard) cubic-bezier(0.4, 0, 0.2, 1);
+      pointer-events: none;
+    }
+
+    .seg-btn {
+      position: relative;
+      z-index: 1;
+      height: 100%;
+      background: transparent;
+      border: none;
+      border-radius: 999px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--color-dim);
+      cursor: pointer;
+      transition: color var(--motion-press) ease;
+    }
+
+    .seg-btn.is-selected {
+      color: var(--color-text);
+      font-weight: 600;
+    }
+
+    /* Details Card */
+    .detail-card {
+      background-color: var(--color-card);
+      border: 1px solid var(--color-line);
+      border-radius: var(--radius-card);
+      overflow: hidden;
+    }
+
+    .detail-row {
+      min-height: 48px;
+      padding: var(--space-m) var(--space-l);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-m);
+    }
+
+    .detail-row + .detail-row {
+      border-top: 1px solid var(--color-line);
+    }
+
+    .stars {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .star-btn {
+      width: 30px;
+      height: 36px;
+      background: transparent;
+      border: none;
+      padding: 0;
+      color: var(--color-faint);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: color var(--motion-press) ease;
+    }
+
+    .star-btn:hover,
+    .star-btn.is-filled {
+      color: var(--color-accent);
+    }
+
+    .star-btn.is-filled svg {
+      fill: var(--color-accent);
+    }
+
+    .tag-group {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-s);
+    }
+
+    .chip {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background-color: var(--color-field);
+      border: 1px solid var(--color-line);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--color-text);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .chip-action {
+      cursor: pointer;
+      color: var(--color-accent);
+      background-color: transparent;
+      transition: background-color var(--motion-press) ease;
+    }
+
+    .chip-action:hover {
+      background-color: var(--color-raised);
+    }
+
+    .row-label {
+      font-size: 15px;
+      color: var(--color-text);
+      white-space: nowrap;
+    }
+
+    .row-placeholder {
+      font-size: 14px;
+      color: var(--color-faint);
+      text-align: right;
+    }
+
+    /* Highlights Section */
+    .highlights-section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-m);
+    }
+
+    .highlights-empty {
+      padding: var(--space-l);
+      border-radius: var(--radius-card);
+      background-color: var(--color-card);
+      border: 1px solid var(--color-line);
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--color-dim);
+    }
+
+    /* =========================================================
+       SCREEN 3: READER
+       ========================================================= */
+    .reader-screen {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .reader-top-bar {
+      margin: var(--space-xs) var(--space-m) 0;
+      padding: var(--space-xs) var(--space-s);
+      background-color: var(--color-bar);
+      border: 1px solid var(--color-line);
+      border-radius: var(--radius-card);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+      flex-shrink: 0;
+    }
+
+    .back-pill {
+      height: 36px;
+      padding: 0 12px 0 8px;
+      border-radius: 999px;
+      background-color: var(--color-field);
+      border: 1px solid var(--color-line);
+      color: var(--color-accent);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color var(--motion-press) ease;
+    }
+
+    .back-pill:hover {
+      background-color: var(--color-raised);
+    }
+
+    .reader-tools {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .reader-icon-btn {
+      width: 38px;
+      height: 44px;
+      border-radius: var(--radius-control);
+      background: transparent;
+      border: none;
+      color: var(--color-text);
+      font-family: var(--font-serif);
+      font-size: 15px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color var(--motion-press) ease, color var(--motion-press) ease;
+    }
+
+    .reader-icon-btn:hover {
+      background-color: var(--color-field);
+      color: var(--color-accent);
+    }
+
+    /* Reader Prose */
+    .reader-page {
+      flex: 1;
+      padding: var(--space-xl) var(--space-xl) var(--space-l);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-l);
+    }
+
+    .reader-chapter {
+      font-family: var(--font-serif);
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--color-text);
+      letter-spacing: -0.01em;
+    }
+
+    .reader-prose {
+      font-family: var(--font-serif);
+      font-size: 16.5px;
+      line-height: 1.56;
+      color: var(--color-prose);
+      letter-spacing: -0.005em;
+    }
+
+    .reader-prose p + p {
+      text-indent: 24px;
+    }
+
+    /* Reader Bottom Bar */
+    .reader-bottom-bar {
+      margin: 0 var(--space-m) var(--space-xl);
+      padding: var(--space-m) var(--space-l);
+      background-color: var(--color-bar);
+      border: 1px solid var(--color-line);
+      border-radius: var(--radius-card);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-m);
+      flex-shrink: 0;
+    }
+
+    .reader-bar-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-s);
+    }
+
+    .reader-bar-chapter {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--color-text);
+    }
+
+    .reader-bar-status {
+      font-size: 12px;
+      color: var(--color-dim);
+    }
+
+    /* Scrubber */
+    .scrubber-wrap {
+      height: 24px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .scrubber-track {
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background-color: var(--color-line);
+      position: relative;
+    }
+
+    .scrubber-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0%;
+      border-radius: 999px;
+      background-color: var(--color-accent);
+      transition: width var(--motion-press) ease;
+    }
+
+    .scrubber-thumb {
+      position: absolute;
+      top: 50%;
+      left: 0%;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background-color: var(--color-accent);
+      transform: translate(-50%, -50%);
+      transition: left var(--motion-press) ease, transform var(--motion-press) ease;
+    }
+
+    .scrubber-wrap:hover .scrubber-thumb {
+      transform: translate(-50%, -50%) scale(1.25);
+    }
+
+    .reader-page-count {
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--color-dim);
+    }
+
+    /* Responsive */
+    @media (max-width: 1320px) {
+      .phones-stage {
+        justify-content: flex-start;
+        overflow-x: auto;
+        padding-bottom: var(--space-m);
+        scroll-snap-type: x mandatory;
+      }
+
+      .phone-unit {
+        scroll-snap-align: center;
+      }
+    }
+
+    @media (max-width: 760px) {
+      body {
+        padding: var(--space-l) var(--space-l) 48px;
+      }
+
+      .stage-header {
+        flex-direction: column;
+        gap: var(--space-s);
+      }
+
+      .stage-note {
+        text-align: left;
+      }
+
+      .phones-stage {
+        flex-direction: column;
+        align-items: center;
+        overflow-x: visible;
+        gap: var(--space-xxl);
+      }
+
+      .phone-unit {
+        flex: 0 0 auto;
+        width: 100%;
+        max-width: 390px;
+      }
+
+      .phone {
+        width: 100%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .phone-unit {
+        opacity: 1;
+        transform: none;
+        animation: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="stage-header">
+    <div class="stage-brand">
+      <h1 class="stage-title">Stacks</h1>
+      <span class="stage-meta">iPhone Redesign · Dark Appearance · SharedUI</span>
+    </div>
+    <p class="stage-note">
+      <strong>Reading progress</strong> now appears on every active row, carried by the same amber accent as every action.
+    </p>
+  </header>
+
+  <main class="phones-stage">
+    <!-- =======================================================
+         PHONE 1: LIBRARY
+         ======================================================= -->
+    <section class="phone-unit" aria-label="Library screen">
+      <div class="phone-caption">
+        <span class="phone-label">Library</span>
+        <span class="phone-index">01</span>
+      </div>
+
+      <div class="phone">
+        <div class="status-bar">
+          <span class="status-time">9:47</span>
+          <div class="status-icons" aria-hidden="true">
+            <div class="status-dots">
+              <span></span><span></span><span></span><span></span>
+            </div>
+            <svg width="15" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12.55a11 11 0 0 1 14.08 0" />
+              <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
+              <circle cx="12" cy="20" r="1" fill="currentColor" />
+            </svg>
+            <svg width="24" height="12" viewBox="0 0 28 14" fill="none">
+              <rect x="1" y="1" width="22" height="12" rx="3" stroke="currentColor" stroke-width="1.5" />
+              <rect x="3" y="3" width="18" height="8" rx="1.5" fill="currentColor" />
+              <path d="M25 5v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="lib-screen">
+          <div class="lib-scroll">
+            <div class="lib-header">
+              <h2 class="lib-title">Stacks</h2>
+              <button class="circle-btn" type="button" aria-label="More options">
+                <svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor">
+                  <circle cx="6" cy="12" r="1.6" />
+                  <circle cx="12" cy="12" r="1.6" />
+                  <circle cx="18" cy="12" r="1.6" />
+                </svg>
+              </button>
+            </div>
+
+            <div class="filter-bar" role="toolbar" aria-label="Filter and sort books">
+              <div class="filter-chips">
+                <button class="menu-chip" type="button" data-toggle-chip>
+                  <span>Status</span>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
+                </button>
+                <button class="menu-chip" type="button" data-toggle-chip>
+                  <span>Other</span>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
+                </button>
+              </div>
+              <span class="filter-divider" aria-hidden="true"></span>
+              <button class="sort-chip" type="button">
+                <span>Recently read</span>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="5" x2="12" y2="19" />
+                  <polyline points="17 14 12 19 7 14" />
+                </svg>
+              </button>
+            </div>
+
+            <div class="lib-section">
+              <div class="section-label">
+                <span>Reading</span>
+                <span class="section-count">2</span>
+              </div>
+              <div class="reading-card">
+                <div class="reading-row">
+                  <div class="cloth-cover cloth-oxblood reading-cover" aria-hidden="true"></div>
+                  <div class="reading-meta">
+                    <div class="reading-top">
+                      <span class="reading-title">Salt and Static</span>
+                      <span class="reading-pct">0%</span>
+                    </div>
+                    <span class="reading-author">Jonah Reyes</span>
+                    <div class="progress-line" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+                      <div class="progress-fill" style="width: 4px;"></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="reading-row">
+                  <div class="cloth-cover cloth-teal reading-cover" aria-hidden="true"></div>
+                  <div class="reading-meta">
+                    <div class="reading-top">
+                      <span class="reading-title">The Lantern Keeper</span>
+                      <span class="reading-pct">0%</span>
+                    </div>
+                    <span class="reading-author">Mara Ellison</span>
+                    <div class="progress-line" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+                      <div class="progress-fill" style="width: 4px;"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="lib-section">
+              <div class="section-label">
+                <span>Want to read</span>
+                <span class="section-count">3</span>
+              </div>
+              <div class="cover-grid">
+                <div class="grid-book">
+                  <div class="cloth-cover cloth-brick grid-cover" aria-hidden="true"></div>
+                  <span class="grid-title">Winter Kitchen</span>
+                </div>
+                <div class="grid-book">
+                  <div class="cloth-cover cloth-slate grid-cover" aria-hidden="true"></div>
+                  <span class="grid-title">How Bridges Hold</span>
+                </div>
+                <div class="grid-book">
+                  <div class="cloth-cover cloth-moss grid-cover" aria-hidden="true"></div>
+                  <span class="grid-title">A Field Guide to…</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="lib-section">
+              <div class="section-label">
+                <span>Read</span>
+                <span class="section-count">2</span>
+              </div>
+              <div class="cover-grid">
+                <div class="grid-book">
+                  <div class="cloth-cover cloth-plum grid-cover" aria-hidden="true"></div>
+                </div>
+                <div class="grid-book">
+                  <div class="cloth-cover cloth-mustard grid-cover" aria-hidden="true"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="lib-search-dock">
+            <label class="search-field">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="7" />
+                <line x1="20" y1="20" x2="16.2" y2="16.2" />
+              </svg>
+              <input type="search" placeholder="Title, author, tag, who recommended it" aria-label="Search library" />
+            </label>
+          </div>
+        </div>
+
+        <div class="home-indicator" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         PHONE 2: BOOK PAGE
+         ======================================================= -->
+    <section class="phone-unit" aria-label="Book page screen">
+      <div class="phone-caption">
+        <span class="phone-label">Book page</span>
+        <span class="phone-index">02</span>
+      </div>
+
+      <div class="phone">
+        <div class="status-bar">
+          <span class="status-time">9:48</span>
+          <div class="status-icons" aria-hidden="true">
+            <div class="status-dots">
+              <span></span><span></span><span></span><span></span>
+            </div>
+            <svg width="15" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12.55a11 11 0 0 1 14.08 0" />
+              <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
+              <circle cx="12" cy="20" r="1" fill="currentColor" />
+            </svg>
+            <svg width="24" height="12" viewBox="0 0 28 14" fill="none">
+              <rect x="1" y="1" width="22" height="12" rx="3" stroke="currentColor" stroke-width="1.5" />
+              <rect x="3" y="3" width="18" height="8" rx="1.5" fill="currentColor" />
+              <path d="M25 5v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="book-nav">
+          <button class="circle-btn" type="button" aria-label="Back to library">
+            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
+          <span class="book-nav-title">Salt and Static</span>
+          <span class="book-nav-spacer" aria-hidden="true"></span>
+        </div>
+
+        <div class="book-scroll">
+          <div class="book-hero">
+            <div class="cloth-cover cloth-oxblood book-hero-cover" aria-hidden="true"></div>
+            <div class="book-hero-info">
+              <h2 class="book-hero-title">Salt and Static</h2>
+              <p class="book-hero-author">Jonah Reyes · 2021</p>
+              <p class="book-hero-summary">A radio operator on a drifting rig hears tomorrow’s weather.</p>
+            </div>
+          </div>
+
+          <div class="book-actions">
+            <button class="primary-btn" type="button">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2z" />
+                <path d="M22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z" />
+              </svg>
+              <span>Read</span>
+            </button>
+
+            <div class="segmented-pill" role="radiogroup" aria-label="Reading state" id="readingStatePill">
+              <div class="segmented-thumb" style="transform: translateX(100%);"></div>
+              <button class="seg-btn" type="button" role="radio" aria-checked="false" data-seg="0">Want</button>
+              <button class="seg-btn is-selected" type="button" role="radio" aria-checked="true" data-seg="1">Reading</button>
+              <button class="seg-btn" type="button" role="radio" aria-checked="false" data-seg="2">Read</button>
+              <button class="seg-btn" type="button" role="radio" aria-checked="false" data-seg="3">Gave up</button>
+            </div>
+          </div>
+
+          <div class="detail-card">
+            <div class="detail-row">
+              <div class="stars" role="group" aria-label="Rating" id="starRating">
+                <button class="star-btn" type="button" data-star="1" aria-label="1 star">
+                  <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                  </svg>
+                </button>
+                <button class="star-btn" type="button" data-star="2" aria-label="2 stars">
+                  <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                  </svg>
+                </button>
+                <button class="star-btn" type="button" data-star="3" aria-label="3 stars">
+                  <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                  </svg>
+                </button>
+                <button class="star-btn" type="button" data-star="4" aria-label="4 stars">
+                  <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                  </svg>
+                </button>
+                <button class="star-btn" type="button" data-star="5" aria-label="5 stars">
+                  <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                  </svg>
+                </button>
+              </div>
+              <div class="tag-group">
+                <span class="chip">short</span>
+                <button class="chip chip-action" type="button">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 20h9" />
+                    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                  </svg>
+                  <span>Edit</span>
+                </button>
+              </div>
+            </div>
+            <div class="detail-row">
+              <span class="row-label">Recommended by</span>
+              <span class="row-placeholder">Who told you about it</span>
+            </div>
+          </div>
+
+          <div class="highlights-section">
+            <div class="section-label">
+              <span>Highlights &amp; notes</span>
+            </div>
+            <div class="highlights-empty">
+              None yet. Select text while reading to add one.
+            </div>
+          </div>
+        </div>
+
+        <div class="home-indicator" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         PHONE 3: READER
+         ======================================================= -->
+    <section class="phone-unit" aria-label="Reader screen">
+      <div class="phone-caption">
+        <span class="phone-label">Reader</span>
+        <span class="phone-index">03</span>
+      </div>
+
+      <div class="phone">
+        <div class="status-bar">
+          <span class="status-time">9:48</span>
+          <div class="status-icons" aria-hidden="true">
+            <div class="status-dots">
+              <span></span><span></span><span></span><span></span>
+            </div>
+            <svg width="15" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12.55a11 11 0 0 1 14.08 0" />
+              <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
+              <circle cx="12" cy="20" r="1" fill="currentColor" />
+            </svg>
+            <svg width="24" height="12" viewBox="0 0 28 14" fill="none">
+              <rect x="1" y="1" width="22" height="12" rx="3" stroke="currentColor" stroke-width="1.5" />
+              <rect x="3" y="3" width="18" height="8" rx="1.5" fill="currentColor" />
+              <path d="M25 5v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="reader-screen">
+          <div class="reader-top-bar">
+            <button class="back-pill" type="button">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 18 9 12 15 6" />
+              </svg>
+              <span>Back to book</span>
+            </button>
+
+            <div class="reader-tools">
+              <button class="reader-icon-btn" type="button" aria-label="Search in book">
+                <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="7" />
+                  <line x1="20" y1="20" x2="16.2" y2="16.2" />
+                </svg>
+              </button>
+              <button class="reader-icon-btn" type="button" aria-label="Table of contents">
+                <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="8" y1="6" x2="20" y2="6" />
+                  <line x1="8" y1="12" x2="20" y2="12" />
+                  <line x1="8" y1="18" x2="20" y2="18" />
+                  <circle cx="4" cy="6" r="1" fill="currentColor" />
+                  <circle cx="4" cy="12" r="1" fill="currentColor" />
+                  <circle cx="4" cy="18" r="1" fill="currentColor" />
+                </svg>
+              </button>
+              <button class="reader-icon-btn" type="button" aria-label="People in this book">
+                <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="3.5" />
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                  <path d="M16 3.13a3.5 3.5 0 0 1 0 6.75" />
+                </svg>
+              </button>
+              <button class="reader-icon-btn" type="button" aria-label="Text settings">AA</button>
+            </div>
+          </div>
+
+          <article class="reader-page">
+            <h2 class="reader-chapter">Chapter 1</h2>
+            <div class="reader-prose">
+              <p>The morning came in slowly, the way it does in places that are used to waiting. Somewhere below, a door opened and closed again, and the sound carried up the stairs and settled in the room like dust. There was time yet; there was always, it seemed, a little more time than anyone expected, and never quite enough to spend it well.</p>
+              <p>The morning came in slowly, the way it does in places that are used to waiting. Somewhere below, a door opened and closed again, and the sound carried up the stairs and settled in the room like dust. There was time yet; there was always, it seemed, a little more time than anyone expected, and never quite enough to spend it well.</p>
+              <p>The morning came in slowly, the way it does in places that are used to waiting. Somewhere below, a door opened and closed again, and the sound carried up the stairs and settled in the room like dust. There was time yet; there was always, it seemed, a little more time than anyone expected, and never quite enough to spend it well.</p>
+            </div>
+          </article>
+
+          <div class="reader-bottom-bar">
+            <div class="reader-bar-row">
+              <span class="reader-bar-chapter">Chapter 1</span>
+              <span class="reader-bar-status">Last page in chapter</span>
+            </div>
+
+            <div class="scrubber-wrap" id="readerScrubber" role="slider" tabindex="0" aria-label="Reading progress" aria-valuemin="1" aria-valuemax="4" aria-valuenow="1">
+              <div class="scrubber-track">
+                <div class="scrubber-fill" id="scrubberFill"></div>
+                <div class="scrubber-thumb" id="scrubberThumb"></div>
+              </div>
+            </div>
+
+            <span class="reader-page-count" id="readerPageCount">Page 1 of 4 · 0%</span>
+          </div>
+        </div>
+
+        <div class="home-indicator" aria-hidden="true"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      // Filter chips toggle
+      document.querySelectorAll('[data-toggle-chip]').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          chip.classList.toggle('is-active');
+        });
+      });
+
+      // SegmentedPill sliding thumb
+      var pill = document.getElementById('readingStatePill');
+      if (pill) {
+        var thumb = pill.querySelector('.segmented-thumb');
+        var buttons = pill.querySelectorAll('.seg-btn');
+        buttons.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var idx = Number(btn.getAttribute('data-seg'));
+            thumb.style.transform = 'translateX(' + (idx * 100) + '%)';
+            buttons.forEach(function (b) {
+              var active = b === btn;
+              b.classList.toggle('is-selected', active);
+              b.setAttribute('aria-checked', active ? 'true' : 'false');
+            });
+          });
+        });
+      }
+
+      // 5-star rating
+      var starGroup = document.getElementById('starRating');
+      if (starGroup) {
+        var stars = starGroup.querySelectorAll('.star-btn');
+        var currentRating = 0;
+        stars.forEach(function (star) {
+          star.addEventListener('click', function () {
+            var val = Number(star.getAttribute('data-star'));
+            currentRating = currentRating === val ? 0 : val;
+            stars.forEach(function (s) {
+              var sVal = Number(s.getAttribute('data-star'));
+              s.classList.toggle('is-filled', sVal <= currentRating);
+            });
+          });
+        });
+      }
+
+      // Reader scrubber
+      var scrubber = document.getElementById('readerScrubber');
+      var fill = document.getElementById('scrubberFill');
+      var thumbEl = document.getElementById('scrubberThumb');
+      var pageCount = document.getElementById('readerPageCount');
+
+      if (scrubber && fill && thumbEl && pageCount) {
+        var updateScrubber = function (clientX) {
+          var rect = scrubber.getBoundingClientRect();
+          var ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+          var page = Math.min(4, Math.max(1, Math.round(ratio * 3) + 1));
+          var pct = Math.round(((page - 1) / 3) * 100);
+          fill.style.width = pct + '%';
+          thumbEl.style.left = pct + '%';
+          pageCount.textContent = 'Page ' + page + ' of 4 · ' + pct + '%';
+          scrubber.setAttribute('aria-valuenow', String(page));
+        };
+
+        var dragging = false;
+        scrubber.addEventListener('pointerdown', function (e) {
+          dragging = true;
+          scrubber.setPointerCapture(e.pointerId);
+          updateScrubber(e.clientX);
+        });
+        scrubber.addEventListener('pointermove', function (e) {
+          if (dragging) updateScrubber(e.clientX);
+        });
+        scrubber.addEventListener('pointerup', function () {
+          dragging = false;
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
