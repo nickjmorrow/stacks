@@ -18,19 +18,16 @@ struct ShelfList: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Space.xl) {
-                ForEach(Array(shelves.enumerated()), id: \.element.status) { i, shelf in
+                ForEach(shelves, id: \.status) { shelf in
                     VStack(alignment: .leading, spacing: Space.m) {
                         SectionLabel(shelf.status.bandTitle, count: shelf.books.count)
                         if shelf.status == .doing {
-                            VStack(alignment: .leading, spacing: Space.m) {
+                            RowGroup {
                                 ForEach(shelf.books) { ReadingRow(book: $0) }
                             }
                         } else {
                             CoverGrid(books: shelf.books)
                         }
-                    }
-                    if i < shelves.count - 1, shelf.status == .doing {
-                        Rectangle().fill(ThemeColor.line).frame(height: 1).accessibilityHidden(true)
                     }
                 }
                 if shelves.isEmpty {
@@ -53,24 +50,24 @@ private struct ReadingRow: View {
 
     var body: some View {
         Button { model.selected = book.bookId } label: {
-            HStack(alignment: .center, spacing: Space.m) {
-                CoverView(book: book, url: model.coverURL(book), width: 56)
-                VStack(alignment: .leading, spacing: Space.xxs) {
-                    Text(book.name).titleFace(.headline).foregroundStyle(ThemeColor.text)
-                        .lineLimit(2).multilineTextAlignment(.leading)
-                    if let author = book.author {
-                        Text(author).textRole(.caption).foregroundStyle(ThemeColor.dim).lineLimit(1)
-                    }
-                    if let p = model.progress(book) {
-                        HStack(spacing: Space.s) {
-                            ProgressLine(p, thickness: 3)
-                            Text("\(Int((p * 100).rounded()))%").textRole(.figureSmall).foregroundStyle(ThemeColor.dim)
+            // A book not opened yet reads 0%, so every row shows where it stands.
+            let p = model.progress(book) ?? 0
+            ListRowFrame {
+                HStack(alignment: .center, spacing: Space.m) {
+                    CoverView(book: book, url: model.coverURL(book), width: 48)
+                    VStack(alignment: .leading, spacing: Space.xs) {
+                        Text(book.name).textRole(.titleSmall).foregroundStyle(ThemeColor.text)
+                            .lineLimit(2).multilineTextAlignment(.leading)
+                        HStack(alignment: .firstTextBaseline, spacing: Space.s) {
+                            Text(book.author ?? "").textRole(.secondary).foregroundStyle(ThemeColor.dim).lineLimit(1)
+                            Spacer(minLength: 0)
+                            Text("\(Int((p * 100).rounded()))%").textRole(.figureFootnote).foregroundStyle(ThemeColor.dim)
                                 .fixedSize()
                         }
-                        .padding(.top, Space.s)
+                        ProgressLine(p, thickness: 3).padding(.top, Space.xxs)
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .contentShape(Rectangle())
         }
@@ -89,13 +86,13 @@ private struct CoverGrid: View {
     var body: some View {
         let columns = Array(repeating: GridItem(.flexible(), spacing: Space.m, alignment: .top),
                             count: typeSize.isAccessibilitySize ? 2 : 3)
-        LazyVGrid(columns: columns, alignment: .leading, spacing: Space.l) {
+        LazyVGrid(columns: columns, alignment: .leading, spacing: Space.m) {
             ForEach(books) { book in
                 Button { model.selected = book.bookId } label: {
-                    VStack(alignment: .leading, spacing: Space.xs) {
+                    VStack(alignment: .leading, spacing: Space.s) {
                         CoverView(book: book, url: model.coverURL(book), fill: true)
                         Text(book.name).titleFace(.footnote, bold: false).foregroundStyle(ThemeColor.text)
-                            .lineLimit(1)
+                            .lineLimit(2).multilineTextAlignment(.leading)
                     }
                     .contentShape(Rectangle())
                 }

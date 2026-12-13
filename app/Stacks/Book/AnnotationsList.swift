@@ -19,6 +19,8 @@ struct AnnotationsList: View {
                 Text(book.format == .pdf ? "Highlights work in EPUBs only for now." : "None yet. Select text while reading to add one.")
                     .textRole(.secondary)
                     .foregroundStyle(ThemeColor.dim)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .cardSurface()
             }
             ForEach(items) { a in
                 Button { open(a) } label: { row(a) }

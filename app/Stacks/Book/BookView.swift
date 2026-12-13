@@ -9,6 +9,7 @@ struct BookView: View {
     @Environment(AppModel.self) private var model
     let book: LibraryBook
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var reading = false
     @State private var rec = ""
     @State private var editingTags = false
@@ -19,22 +20,36 @@ struct BookView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Space.l) {
-                header
-
-                readButton
-
-                SegmentedPill("Status", selection: Binding(get: { book.status }, set: { model.setStatus(book, $0) }),
-                              options: BookStatus.allCases) { $0.label }
-
-                ratingAndTags
-
-                LabeledContent("Recommended by") {
-                    TextField("Who told you about it", text: $rec)
-                        .multilineTextAlignment(.trailing)
-                        .onSubmit { model.setRec(book, rec) }
+            VStack(alignment: .leading, spacing: Space.xl) {
+                VStack(alignment: .leading, spacing: Space.m) {
+                    // The phone names where back goes instead of repeating the book's title in a bar.
+                    if isPhone {
+                        BackPill(title: "Stacks", hint: "Shows your library") { model.selected = nil }
+                    }
+                    header
                 }
-                .foregroundStyle(ThemeColor.dim)
+
+                VStack(alignment: .leading, spacing: Space.m) {
+                    readButton
+
+                    SegmentedPill("Status", selection: Binding(get: { book.status }, set: { model.setStatus(book, $0) }),
+                                  options: BookStatus.allCases) { $0.label }
+                }
+
+                RowGroup {
+                    ListRowFrame { ratingAndTags }
+                    ListRowFrame {
+                        HStack(alignment: .firstTextBaseline, spacing: Space.m) {
+                            Text("Recommended by").textRole(.callout).foregroundStyle(ThemeColor.text).fixedSize()
+                            TextField("Recommended by", text: $rec,
+                                      prompt: Text("Who told you about it").foregroundStyle(ThemeColor.dim))
+                                .textRole(.secondary)
+                                .foregroundStyle(ThemeColor.text)
+                                .multilineTextAlignment(.trailing)
+                                .onSubmit { model.setRec(book, rec) }
+                        }
+                    }
+                }
 
                 AnnotationsList(book: book) { a in
                     guard model.localFile(book) != nil else { return }
@@ -46,7 +61,9 @@ struct BookView: View {
                     Label("Waiting to reach Grimoire", systemImage: "clock").textRole(.caption).foregroundStyle(ThemeColor.dim)
                 }
             }
-            .padding(Space.l)
+            .padding(.horizontal, Space.l)
+            .padding(.top, isPhone ? Space.xs : Space.l)
+            .padding(.bottom, Space.xxl)
         }
         .screenSurface()
         .navigationTitle(book.name)
@@ -62,7 +79,7 @@ struct BookView: View {
         .onChange(of: model.readRequest) { openRequested() }
         // On the Mac the window's title bar stays above the reader, and its back arrow went straight to the
         // library; while reading, the reader's own "Back to book" is the way out.
-        .toolbar(reading ? .hidden : .automatic, for: .navigationBar)
+        .toolbar(reading || isPhone ? .hidden : .automatic, for: .navigationBar)
         // Presented content gets the model passed in: on Mac the reader's cover didn't inherit it and crashed.
         .fullScreenCover(isPresented: $reading) { ReaderScreen(book: book, startAt: startAt)
                 .showsSaveProblems()
@@ -116,26 +133,28 @@ struct BookView: View {
         return (1..<100).contains(percent) ? percent : nil
     }
 
+    private var isPhone: Bool { sizeClass == .compact }
+
     private var readLabel: String { percentRead.map { "Read · \($0)%" } ?? "Read" }
 
     /// Cover on the left; title, byline and the one-line summary beside it (stacked at accessibility sizes).
     private var header: some View {
-        let cover = CoverView(book: book, url: model.coverURL(book), width: 88)
+        let cover = CoverView(book: book, url: model.coverURL(book), width: 104)
             .matchedTransitionSource(id: book.bookId, in: readerZoom)
         let text = VStack(alignment: .leading, spacing: Space.xs) {
             Text(book.name)
-                .titleFace(.title2)
+                .textRole(.title)
                 .foregroundStyle(ThemeColor.text)
-            Text(byline(book)).textRole(.secondary).foregroundStyle(ThemeColor.dim)
+            Text(byline(book)).textRole(.figureSecondary).foregroundStyle(ThemeColor.dim)
             if let summary = book.summary, !summary.isEmpty {
-                Text(summary).textRole(.footnote).foregroundStyle(ThemeColor.dim).padding(.top, Space.xs)
+                Text(summary).textRole(.secondary).foregroundStyle(ThemeColor.dim).padding(.top, Space.s)
             }
         }
         return Group {
             if typeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: Space.m) { cover; text }
             } else {
-                HStack(alignment: .top, spacing: Space.m) { cover; text }
+                HStack(alignment: .top, spacing: Space.l) { cover; text }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -162,7 +181,6 @@ struct BookView: View {
     /// Stars at the leading edge, the book's tags as soft chips trailing, then when it was finished.
     private var ratingAndTags: some View {
         VStack(alignment: .leading, spacing: Space.xs) {
-            Divider().overlay(ThemeColor.line)
             if typeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: Space.s) { stars; tagChips(alignment: .leading) }
             } else {
@@ -174,7 +192,6 @@ struct BookView: View {
             if let finished = book.finished {
                 Text("Finished \(finished)").textRole(.caption).foregroundStyle(ThemeColor.dim)
             }
-            Divider().overlay(ThemeColor.line)
         }
     }
 
@@ -188,7 +205,7 @@ struct BookView: View {
                     .accessibilityLabel(group.isEmpty ? tag : "\(group): \(tag)")
             }
             Button { editingTags = true } label: {
-                Chip(book.tags.isEmpty ? "Add tags" : "Edit", systemImage: book.tags.isEmpty ? "tag" : "pencil").outlined()
+                Chip(book.tags.isEmpty ? "Add tags" : "Edit", systemImage: book.tags.isEmpty ? "tag" : "pencil", tone: .accent).outlined()
                     .frame(minHeight: Target.minimum)
                     .contentShape(Rectangle())
             }

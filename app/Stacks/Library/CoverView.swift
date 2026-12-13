@@ -15,17 +15,23 @@ struct CoverView: View {
         if fill {
             Color.clear
                 .aspectRatio(2.0 / 3.0, contentMode: .fit)
-                .overlay { GeometryReader { g in art(width: g.size.width) } }
+                .overlay { GeometryReader { g in art(width: g.size.width).overlay(alignment: .leading) { spine(width: g.size.width) } } }
                 .clipShape(RoundedRectangle(cornerRadius: Radius.xs, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: Radius.xs, style: .continuous).stroke(.white.opacity(0.06), lineWidth: 0.5))
                 .accessibilityHidden(true)
         } else {
             art(width: width)
                 .frame(width: width, height: width * 1.5)
+                .overlay(alignment: .leading) { spine(width: width) }
                 .clipShape(RoundedRectangle(cornerRadius: Radius.xs, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: Radius.xs, style: .continuous).stroke(.white.opacity(0.06), lineWidth: 0.5))
                 .accessibilityHidden(true)
         }
+    }
+
+    /// The fold beside the spine: a thin shaded line a little in from the leading edge, as on a cloth binding.
+    private func spine(width: CGFloat) -> some View {
+        Rectangle().fill(ThemeOverlay.lift).frame(width: 1).padding(.leading, max(Space.xs, width * 0.06))
     }
 
     @ViewBuilder private func art(width: CGFloat) -> some View {

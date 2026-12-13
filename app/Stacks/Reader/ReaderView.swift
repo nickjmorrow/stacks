@@ -170,29 +170,22 @@ struct ReaderScreen: View {
             }
         }
         .padding(.horizontal, Space.l)
-        .padding(.vertical, Space.xs)
-        .background(.ultraThinMaterial)
+        .padding(.top, Space.xs)
+        .padding(.bottom, Space.s)
+        // The reader theme's own bar color with a hairline, up through the status bar.
+        .background(ThemeColor.bar)
+        .overlay(alignment: .bottom) { hairline }
+    }
+
+    private var hairline: some View {
+        Rectangle().fill(ThemeColor.line).frame(height: 1).accessibilityHidden(true)
     }
 
     private func topBarRow(showsLabel: Bool) -> some View {
         HStack(spacing: 0) {
             // Names where it goes: the reader is opened from the book's page, and closing it returns there.
-            Button { dismiss() } label: {
-                HStack(spacing: Space.xs) {
-                    Image(systemName: "chevron.backward").textRole(.callout, weight: .semibold)
-                    if showsLabel { Text("Back to book").textRole(.callout, weight: .medium).lineLimit(1).fixedSize() }
-                }
-                .padding(.horizontal, showsLabel ? Space.m : 0)
-                .frame(minWidth: Target.minimum, minHeight: Target.minimum - Space.s)
-                .background(ThemeColor.field, in: Capsule(style: .circular))
-                .overlay { Capsule(style: .circular).strokeBorder(ThemeColor.line, lineWidth: 1) }
-                .frame(minHeight: Target.minimum)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(ThemeColor.accent)
-            .accessibilityLabel("Back to book")
-            .accessibilityHint("Closes the reader and shows the book's page")
+            BackPill(title: "Back to book", compact: true, showsLabel: showsLabel,
+                     hint: "Closes the reader and shows the book's page") { dismiss() }
             Spacer(minLength: Space.s)
             barButton("magnifyingglass", "Search in book") { showSearch = true }
                 .keyboardShortcut("f", modifiers: .command)
@@ -216,18 +209,19 @@ struct ReaderScreen: View {
     }
 
     private var bottomBar: some View {
-        VStack(alignment: .leading, spacing: Space.xs) {
-            bottomRow(leading: chapterTitle.map { AnyView(Text($0).textRole(.headline).foregroundStyle(ThemeColor.text)) },
-                      trailing: pagesLeft.map { AnyView(Text($0).textRole(.secondary).foregroundStyle(ThemeColor.dim)) })
+        VStack(alignment: .leading, spacing: Space.s) {
+            bottomRow(leading: chapterTitle.map { AnyView(Text($0).textRole(.secondary, weight: .semibold).foregroundStyle(ThemeColor.text)) },
+                      trailing: pagesLeft.map { AnyView(Text($0).textRole(.footnote).foregroundStyle(ThemeColor.dim)) })
             BookScrubber(progression: progression, map: positions.isEmpty ? nil : map, dragging: $scrubbing) { scrub(to: $0) }
                 .disabled(positions.isEmpty)
-            bottomRow(leading: AnyView(Text(pageLabel).textRole(.figureSmall).foregroundStyle(ThemeColor.dim)),
-                      trailing: chapterNumber.map { AnyView(Text("Chapter \($0)").textRole(.figureSmall).foregroundStyle(ThemeColor.dim)) })
+            bottomRow(leading: AnyView(Text(pageLabel).textRole(.figureFootnote).foregroundStyle(ThemeColor.dim)),
+                      trailing: chapterNumber.map { AnyView(Text("Chapter \($0)").textRole(.figureFootnote).foregroundStyle(ThemeColor.dim)) })
         }
         .padding(.horizontal, Space.l)
         .padding(.top, Space.m)
         .padding(.bottom, Space.xs)
-        .background(.ultraThinMaterial)
+        .bottomBarSurface()
+        .overlay(alignment: .top) { hairline }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bottomBarHeight = $0 }
     }
 

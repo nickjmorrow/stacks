@@ -13,6 +13,8 @@ struct LibraryView: View {
     enum Layout: String { case covers, list }
 
     private var showsWall: Bool { sizeClass != .compact && layout == .covers }
+    /// The phone draws its own title row and search dock; wider windows keep the navigation bar.
+    private var isPhone: Bool { sizeClass == .compact }
 
     var body: some View {
         // The table gets the whole window; the open book is pushed over it (not a sheet: the reader is a
@@ -32,18 +34,19 @@ struct LibraryView: View {
     private var chrome: some View {
         content
             .navigationTitle("Stacks")
-            .modifier(DebouncedSearch())
+            .modifier(DebouncedSearch(docked: isPhone))
             .toolbar {
-                if sizeClass != .compact {
+                if !isPhone {
                     // The pill brings its own track; ControlToolbarItem hides the toolbar's glass platter behind it.
                     ControlToolbarItem(placement: .primaryAction) { layoutPicker }
+                    #if !targetEnvironment(macCatalyst)
+                    ToolbarItem(placement: .secondaryAction) {
+                        Button("Settings", systemImage: "gearshape") { model.showingSettings = true }
+                    }
+                    #endif
                 }
-                #if !targetEnvironment(macCatalyst)
-                ToolbarItem(placement: .secondaryAction) {
-                    Button("Settings", systemImage: "gearshape") { model.showingSettings = true }
-                }
-                #endif
             }
+            .toolbar(isPhone ? .hidden : .automatic, for: .navigationBar)
             .refreshable { await model.sync() }
             .screenSurface()
             .toolbarBackground(ThemeColor.background, for: .navigationBar)
@@ -56,14 +59,37 @@ struct LibraryView: View {
             .controlSize(.small)
     }
 
-    @ViewBuilder private var content: some View {
-        @Bindable var model = model
+    private var content: some View {
+        VStack(spacing: 0) {
+            if isPhone { phoneTitle }
+            shelves
+        }
+    }
+
+    /// The phone's title row: the app's name in the title face and the way into Settings.
+    private var phoneTitle: some View {
+        HStack(alignment: .center, spacing: Space.m) {
+            Text("Stacks").textRole(.display).foregroundStyle(ThemeColor.text)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+            Button { model.showingSettings = true } label: { Image(systemName: "ellipsis") }
+                .buttonStyle(.icon)
+                .accessibilityLabel("Settings")
+        }
+        .padding(.horizontal, Space.l)
+        .padding(.top, Space.s)
+        .padding(.bottom, Space.xs)
+    }
+
+    @ViewBuilder private var shelves: some View {
         if model.library == nil {
             EmptyState(model.offline ? "Can't reach the server" : "Loading your books", systemImage: "books.vertical",
                        message: model.offline ? "Stacks needs Tailscale on to reach \(model.serverURL) the first time." : nil)
+                .frame(maxHeight: .infinity)
         } else if model.books.isEmpty {
             EmptyState("No books yet", systemImage: "books.vertical",
                        message: "Your books appear here once they've been added on the server.")
+                .frame(maxHeight: .infinity)
         } else {
             VStack(spacing: 0) {
                 header
@@ -120,12 +146,28 @@ struct SyncLine: View {
 /// filter (and the table) update once typing pauses. The field follows the filter only when it is cleared elsewhere.
 private struct DebouncedSearch: ViewModifier {
     @Environment(AppModel.self) private var model
+    /// On the phone: SharedUI's search field docked on the bottom edge, over the shelves. Elsewhere the system's.
+    let docked: Bool
     @State private var typed = ""
     @State private var pending: Task<Void, Never>?
 
+    private static let prompt = "Title, author, tag, who recommended it"
+
+    @ViewBuilder private func field(_ content: Content) -> some View {
+        if docked {
+            content.safeAreaInset(edge: .bottom, spacing: 0) {
+                SearchField(Self.prompt, text: $typed)
+                    .padding(.horizontal, Space.l)
+                    .padding(.vertical, Space.m)
+                    .bottomBarSurface()
+            }
+        } else {
+            content.searchable(text: $typed, prompt: Self.prompt)
+        }
+    }
+
     func body(content: Content) -> some View {
-        content
-            .searchable(text: $typed, prompt: "Title, author, tag, who recommended it")
+        field(content)
             .onChange(of: typed) { _, text in
                 pending?.cancel()
                 pending = Task {
