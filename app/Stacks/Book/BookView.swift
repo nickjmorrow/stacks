@@ -9,7 +9,6 @@ struct BookView: View {
     @Environment(AppModel.self) private var model
     let book: LibraryBook
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var reading = false
     @State private var rec = ""
     @State private var editingTags = false
@@ -22,10 +21,8 @@ struct BookView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.xl) {
                 VStack(alignment: .leading, spacing: Space.m) {
-                    // The phone names where back goes instead of repeating the book's title in a bar.
-                    if isPhone {
-                        BackPill(title: "Stacks", hint: "Shows your library") { model.selected = nil }
-                    }
+                    // Names where back goes, instead of a bar that repeats the book's title (every size, the Mac too).
+                    BackPill(title: "Stacks", hint: "Shows your library") { model.selected = nil }
                     header
                 }
 
@@ -62,8 +59,11 @@ struct BookView: View {
                 }
             }
             .padding(.horizontal, Space.l)
-            .padding(.top, isPhone ? Space.xs : Space.l)
+            .padding(.top, Space.xs)
             .padding(.bottom, Space.xxl)
+            // On an iPad or the Mac the page keeps a phone-like measure in the middle of the window.
+            .frame(maxWidth: Self.measure)
+            .frame(maxWidth: .infinity)
         }
         .screenSurface()
         .navigationTitle(book.name)
@@ -77,9 +77,8 @@ struct BookView: View {
             openRequested()
         }
         .onChange(of: model.readRequest) { openRequested() }
-        // On the Mac the window's title bar stays above the reader, and its back arrow went straight to the
-        // library; while reading, the reader's own "Back to book" is the way out.
-        .toolbar(reading || isPhone ? .hidden : .automatic, for: .navigationBar)
+        // The page draws its own way back (the pill), and the reader its "Back to book": no bar on any size.
+        .toolbar(.hidden, for: .navigationBar)
         // Presented content gets the model passed in: on Mac the reader's cover didn't inherit it and crashed.
         .fullScreenCover(isPresented: $reading) { ReaderScreen(book: book, startAt: startAt)
                 .showsSaveProblems()
@@ -133,7 +132,8 @@ struct BookView: View {
         return (1..<100).contains(percent) ? percent : nil
     }
 
-    private var isPhone: Bool { sizeClass == .compact }
+    /// The widest the page's column grows.
+    private static let measure: CGFloat = 640
 
     private var readLabel: String { percentRead.map { "Read · \($0)%" } ?? "Read" }
 

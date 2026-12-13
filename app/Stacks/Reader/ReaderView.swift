@@ -74,7 +74,11 @@ struct ReaderScreen: View {
         ZStack {
             Color.clear.screenSurface().ignoresSafeArea()
             if let controller {
+                // While the controls show, the page slides down clear of the top bar (it starts a margin below the
+                // status bar, which is less than the bar's height), so a chapter heading or a page's first line
+                // is never cut by the bar. Nothing re-wraps: the page only moves.
                 ReaderHost(controller: controller).ignoresSafeArea().id(ObjectIdentifier(controller))
+                    .offset(y: chrome ? Space.xxl : 0)
             } else if let failure {
                 EmptyState("Couldn't open this book", systemImage: "exclamationmark.triangle", message: failure)
             } else {
@@ -209,7 +213,8 @@ struct ReaderScreen: View {
     }
 
     private var bottomBar: some View {
-        VStack(alignment: .leading, spacing: Space.s) {
+        // No spacing of its own: the scrubber's 44 pt target already leaves room above and below its line.
+        VStack(alignment: .leading, spacing: 0) {
             bottomRow(leading: chapterTitle.map { AnyView(Text($0).textRole(.secondary, weight: .semibold).foregroundStyle(ThemeColor.text)) },
                       trailing: pagesLeft.map { AnyView(Text($0).textRole(.footnote).foregroundStyle(ThemeColor.dim)) })
             BookScrubber(progression: progression, map: positions.isEmpty ? nil : map, dragging: $scrubbing) { scrub(to: $0) }
