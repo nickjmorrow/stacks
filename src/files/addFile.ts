@@ -37,7 +37,7 @@ export class PageTakenError extends Error {
   override name = 'PageTakenError'
 }
 
-export function filePath(home: string, row: Pick<BookRow, 'bookId' | 'format'>): string {
+export function filePath(home: string, row: { bookId: string; format: Format | null }): string {
   return join(home, 'files', `${row.bookId}.${row.format}`)
 }
 
@@ -77,7 +77,9 @@ export async function addFile(
   // been added meanwhile (a retried upload, the Inbox), or this book may already have a file.
   const again = store.bookBySha(sha)
   if (again) return { bookId: again.bookId, created: false, pageTitle: page.pageTitle }
-  if (store.bookByPage(page.pageId)) throw new PageTakenError(`${page.pageTitle} already has a file in Stacks`)
+  const onPage = store.bookByPage(page.pageId)
+  if (onPage?.format) throw new PageTakenError(`${page.pageTitle} already has a file in Stacks`)
+  if (onPage) return attachFile(deps, onPage, { ...input, sha, format, md, pageTitle: page.pageTitle })
 
   const bookId = randomUUID()
   store.insertBook({
@@ -98,6 +100,7 @@ export async function addFile(
     addedAt: deps.now(),
     lookupState: 'pending',
     lookupTriedAt: null,
+    paper: false,
   })
   try {
     mkdirSync(join(home, 'files'), { recursive: true })
@@ -116,6 +119,30 @@ export async function addFile(
   if (cover !== 'generated') store.updateBook(bookId, { cover })
   deps.onAdded?.(bookId)
   return { bookId, created: true, pageTitle: page.pageTitle }
+}
+
+/** A paper copy gets its file: the same book, now with a file (the paper flag stays). */
+async function attachFile(
+  deps: FilesDeps,
+  row: BookRow,
+  f: { bytes: Uint8Array; originalName: string; sha: string; format: Format; md: EpubMetadata; pageTitle: string },
+): Promise<{ bookId: string; created: boolean; pageTitle: string }> {
+  const { store, home } = deps
+  mkdirSync(join(home, 'files'), { recursive: true })
+  writeFileSync(filePath(home, { bookId: row.bookId, format: f.format }), f.bytes)
+  store.updateBook(row.bookId, {
+    format: f.format,
+    fileSha256: f.sha,
+    fileSize: f.bytes.length,
+    originalName: f.originalName,
+    isbn: row.isbn ?? f.md.isbn ?? null,
+    publisher: row.publisher ?? f.md.publisher ?? null,
+    language: row.language ?? f.md.language ?? null,
+  })
+  if (row.cover === 'generated' && f.md.cover && (await trySave(f.md.cover.bytes, coverPath(home, row.bookId))))
+    store.updateBook(row.bookId, { cover: 'embedded' })
+  deps.onAdded?.(row.bookId)
+  return { bookId: row.bookId, created: true, pageTitle: f.pageTitle }
 }
 
 async function findOrCreatePage(

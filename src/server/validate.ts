@@ -123,12 +123,17 @@ function tagName(tag: unknown): string {
   return tag
 }
 
-export function parseBookPatch(body: unknown): { fields: Omit<EditableFields, 'progress'>; tags?: string[] } {
+export function parseBookPatch(body: unknown): { fields: Omit<EditableFields, 'progress'>; tags?: string[]; paper?: boolean } {
   const o = obj(body, 'the request')
   const fields: Omit<EditableFields, 'progress'> = {}
   let tags: string[] | undefined
+  let paper: boolean | undefined
   for (const [key, v] of Object.entries(o)) {
     switch (key) {
+      case 'paper':
+        if (typeof v !== 'boolean') throw new BadRequest('paper must be true or false')
+        paper = v
+        break
       case 'status':
         if (!STATUSES.includes(v as never)) throw new BadRequest(`status must be one of ${STATUSES.join(', ')}`)
         fields.status = v as string
@@ -154,5 +159,34 @@ export function parseBookPatch(body: unknown): { fields: Omit<EditableFields, 'p
         throw new BadRequest(`${key} can't be changed here`)
     }
   }
-  return tags ? { fields, tags } : { fields }
+  return { fields, ...(tags ? { tags } : {}), ...(paper === undefined ? {} : { paper }) }
+}
+
+export interface PaperBookInput {
+  name: string
+  author?: string
+  year?: number
+  isbn?: string
+}
+
+/** A paper copy to record: a title, and optionally its author, year and ISBN (10 or 13 digits, X allowed last). */
+export function parsePaperBook(body: unknown): PaperBookInput {
+  const o = obj(body, 'the request')
+  const line = (key: string, v: unknown) => {
+    if (typeof v !== 'string' || !v.trim() || /[\r\n]/.test(v)) throw new BadRequest(`${key} must be a one-line string`)
+    return v.trim()
+  }
+  const out: PaperBookInput = { name: line('name', o.name) }
+  for (const key of Object.keys(o)) if (!['name', 'author', 'year', 'isbn'].includes(key)) throw new BadRequest(`${key} isn't a paper book field`)
+  if (o.author !== undefined) out.author = line('author', o.author)
+  if (o.year !== undefined) {
+    if (!(typeof o.year === 'number' && Number.isInteger(o.year) && o.year > 0 && o.year < 3000)) throw new BadRequest('year must be a whole number')
+    out.year = o.year
+  }
+  if (o.isbn !== undefined) {
+    const isbn = line('isbn', o.isbn).replace(/[-\s]/g, '')
+    if (!/^(\d{9}[\dX]|\d{13})$/i.test(isbn)) throw new BadRequest('isbn must be 10 or 13 digits')
+    out.isbn = isbn.toUpperCase()
+  }
+  return out
 }

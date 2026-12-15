@@ -23,6 +23,7 @@ function bookRow(bookId: string, pageId: string, sha: string) {
     addedAt: 1,
     lookupState: 'done' as const,
     lookupTriedAt: null,
+    paper: false,
   }
 }
 

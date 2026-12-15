@@ -1,20 +1,21 @@
 // Stacks' own database: the files, positions, reading sessions, highlights and notes, and (since 2026-11-01)
 // the catalog: each book's status, rating, tags, who recommended it and looked-up details. Grimoire holds none of it.
 
-export const SCHEMA_VERSION = 1
+export const SCHEMA_VERSION = 2
 
-export const SCHEMA = `
-CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS counter (id INTEGER PRIMARY KEY CHECK (id = 1), seq INTEGER NOT NULL);
-INSERT OR IGNORE INTO counter (id, seq) VALUES (1, 0);
-
-CREATE TABLE IF NOT EXISTS books (
+/**
+ * A book: its file (format, hash, size and name, all null for a paper copy with no file), looked-up
+ * extras, and whether the owner has it on paper. Version 1 had no paper flag and required a file;
+ * Store migrates such a table by rebuilding it (nothing references books by foreign key).
+ */
+export function booksTable(name: string): string {
+  return `CREATE TABLE IF NOT EXISTS ${name} (
   book_id TEXT PRIMARY KEY,
   page_id TEXT NOT NULL UNIQUE,
-  format TEXT NOT NULL,
-  file_sha256 TEXT NOT NULL UNIQUE,
-  file_size INTEGER NOT NULL,
-  original_name TEXT NOT NULL,
+  format TEXT,
+  file_sha256 TEXT UNIQUE,
+  file_size INTEGER,
+  original_name TEXT,
   isbn TEXT,
   publisher TEXT,
   language TEXT,
@@ -26,8 +27,17 @@ CREATE TABLE IF NOT EXISTS books (
   added_at INTEGER NOT NULL,
   lookup_state TEXT NOT NULL,
   lookup_tried_at INTEGER,
+  paper INTEGER NOT NULL DEFAULT 0,
   seq INTEGER NOT NULL
-);
+);`
+}
+
+export const SCHEMA = `
+CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS counter (id INTEGER PRIMARY KEY CHECK (id = 1), seq INTEGER NOT NULL);
+INSERT OR IGNORE INTO counter (id, seq) VALUES (1, 0);
+
+${booksTable('books')}
 CREATE INDEX IF NOT EXISTS books_apple ON books (apple_books_id);
 
 CREATE TABLE IF NOT EXISTS positions (

@@ -4,6 +4,7 @@ import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
 import { Readable } from 'node:stream'
 import { Hono, type Context } from 'hono'
 import type { EnricherPort } from '../enrich/port.ts'
+import { addPaperBook } from '../files/addPaper.ts'
 import { addFile, coverPath, filePath, PageTakenError, UnsupportedFileError, type FilesDeps } from '../files/addFile.ts'
 import { GrimError } from '../grimoire/grim.ts'
 import { NotFoundError, TitleConflictError } from '../grimoire/grimoire.ts'
@@ -16,7 +17,7 @@ import { PeopleError, peopleFor, type PeoplePort } from '../people/people.ts'
 import { currentRecap, makeRecap, type RecapPort } from '../recap/recap.ts'
 import type { KeyChecker } from './deviceKeys.ts'
 import { parseRange } from './range.ts'
-import { BadRequest, parseBookPatch, parseSyncRequest } from './validate.ts'
+import { BadRequest, parseBookPatch, parsePaperBook, parseSyncRequest } from './validate.ts'
 
 export interface AppDeps {
   grimoire: GrimoirePort
@@ -73,7 +74,7 @@ export function createApp(deps: AppDeps): Hono {
   const lastSeen = new Map<string, Title>()
 
   app.get('/api/library', async (c) => {
-    const lib = await listLibrary(grimoire, store)
+    const lib = await listLibrary(grimoire, store, { paper: c.req.query('paper') === '1' })
     for (const t of await grimoire.listTitles()) lastSeen.set(t.pageId, t)
     return c.json(lib)
   })
@@ -82,7 +83,8 @@ export function createApp(deps: AppDeps): Hono {
 
   app.get('/api/books/:id/file', (c) => {
     const book = bookOr404(c.req.param('id'))
-    const path = filePath(deps.files.home, book)
+    if (!book.format || !book.fileSha256) throw new NotFoundError(`${book.bookId} is a paper copy with no file`)
+    const path = filePath(deps.files.home, { bookId: book.bookId, format: book.format })
     if (!existsSync(path)) throw new NotFoundError(`the file for ${book.bookId} is missing`)
     const size = statSync(path).size
     const headers: Record<string, string> = { 'content-type': MIME[book.format], etag: `"${book.fileSha256}"`, 'accept-ranges': 'bytes' }
@@ -131,7 +133,11 @@ export function createApp(deps: AppDeps): Hono {
 
   app.patch('/api/books/:id', async (c) => {
     const book = bookOr404(c.req.param('id'))
-    const { fields, tags } = parseBookPatch(await json(c))
+    const { fields, tags, paper } = parseBookPatch(await json(c))
+    if (paper !== undefined) {
+      if (!paper && !book.format) throw new BadRequest('a book with no file is a paper copy; it keeps the paper flag')
+      store.updateBook(book.bookId, { paper })
+    }
     let pending = false
     if (Object.keys(fields).length > 0) pending = (await editor.setFields(book.bookId, fields)).pending || pending
     if (tags) pending = (await editor.setTags(book.bookId, tags)).pending || pending
@@ -147,7 +153,7 @@ export function createApp(deps: AppDeps): Hono {
     }
     if (!page) throw new NotFoundError(`the page for ${book.bookId} is gone`)
     lastSeen.set(page.pageId, page)
-    return c.json({ book: toLibraryBook(book, page, store.lastReadAt(book.bookId), queued()), pending })
+    return c.json({ book: toLibraryBook(store.getBook(book.bookId) ?? book, page, store.lastReadAt(book.bookId), queued()), pending })
   })
 
   app.post('/api/sync', async (c) => {
@@ -192,6 +198,13 @@ export function createApp(deps: AppDeps): Hono {
     }
     const bytes = new Uint8Array(Buffer.concat(chunks))
     const res = await addFile(deps.files, { bytes, originalName })
+    if (res.created) deps.enricher.enrichSoon(res.bookId)
+    return c.json(res, res.created ? 201 : 200)
+  })
+
+  // A book the owner has on paper: flags the book Stacks already has, or records one with no file.
+  app.post('/api/books/paper', async (c) => {
+    const res = await addPaperBook(deps.files, parsePaperBook(await json(c)))
     if (res.created) deps.enricher.enrichSoon(res.bookId)
     return c.json(res, res.created ? 201 : 200)
   })

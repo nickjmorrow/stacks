@@ -14,6 +14,7 @@ import { zipSync } from 'fflate'
 import { Catalog } from '../../src/catalog/catalog.ts'
 import { Enricher } from '../../src/enrich/enricher.ts'
 import { addFile, type FilesDeps } from '../../src/files/addFile.ts'
+import { addPaperBook } from '../../src/files/addPaper.ts'
 import { BookEditor } from '../../src/library/editor.ts'
 import { OpenLibraryClient } from '../../src/lookup/openLibrary.ts'
 import { createApp } from '../../src/server/app.ts'
@@ -33,6 +34,8 @@ interface SampleBook {
   rating?: number
   finished?: string
   tags: string[]
+  /** On paper too ('too'), or only on paper, with no file ('only'). */
+  paper?: 'too' | 'only'
 }
 
 const BOOKS: SampleBook[] = [
@@ -77,6 +80,7 @@ const BOOKS: SampleBook[] = [
     rating: 4,
     finished: '2026-03-14',
     tags: ['family'],
+    paper: 'too',
   },
   {
     title: 'Paper Moons',
@@ -119,6 +123,30 @@ const BOOKS: SampleBook[] = [
     color: [140, 70, 60],
     status: 'want',
     tags: ['cozy'],
+  },
+  {
+    title: 'Ferns of the Northern Coast',
+    author: 'Petra Lind',
+    year: 2004,
+    genre: 'Nature',
+    summary: 'A field book of the ferns that grow where the fog sits longest.',
+    color: [52, 84, 66],
+    status: 'done',
+    rating: 4,
+    finished: '2025-11-20',
+    tags: ['science'],
+    paper: 'only',
+  },
+  {
+    title: 'The Long Table',
+    author: 'Rafael Okoye',
+    year: 2018,
+    genre: 'Memoir',
+    summary: 'A family history told through forty years of Sunday dinners.',
+    color: [128, 84, 50],
+    status: 'want',
+    tags: ['family'],
+    paper: 'only',
   },
 ]
 
@@ -208,7 +236,13 @@ async function main(): Promise<void> {
   const enricher = new Enricher({ store, grimoire: catalog, lookup: new OpenLibraryClient({ fetch: offline }), files, now })
 
   for (const b of BOOKS) {
-    const { bookId, pageTitle } = await addFile(files, { bytes: sampleEpub(b), originalName: `${b.title}.epub` })
+    // A paper-only book's "Open Library" cover is the sample's own color.
+    const coverFetch = async () => new Response(new Uint8Array(solidPng(400, 600, b.color)), { status: 200 })
+    const { bookId, pageTitle } =
+      b.paper === 'only'
+        ? await addPaperBook({ ...files, fetch: coverFetch }, { name: b.title, author: b.author, isbn: '9780000000002' })
+        : await addFile(files, { bytes: sampleEpub(b), originalName: `${b.title}.epub` })
+    if (b.paper === 'too') store.updateBook(bookId, { paper: true })
     const page = (await catalog.listTitles()).find((t) => t.pageTitle === pageTitle)
     if (page) await catalog.setFields(page.pageId, { author: b.author, year: String(b.year), genre: b.genre, summary: b.summary })
     await editor.setFields(bookId, { status: b.status, rating: b.rating ? String(b.rating) : null, finished: b.finished ?? null })

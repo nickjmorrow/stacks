@@ -1,0 +1,47 @@
+{
+  "books": [
+    {
+      "bookId": "b1",
+      "pageId": "p1",
+      "pageTitle": "Dune (1965)",
+      "name": "Dune",
+      "status": "want",
+      "tags": [],
+      "format": "epub",
+      "fileSize": 100,
+      "fileSha256": "sha1",
+      "paper": false,
+      "coverUrl": "/api/books/b1/cover",
+      "addedAt": 1000,
+      "lookupState": "pending",
+      "lastReadAt": null,
+      "pendingEdit": false,
+      "year": 1965,
+      "summary": "Spice.",
+      "author": "Frank Herbert",
+      "isbn": "9780441013593",
+      "appleBooksId": "AB1"
+    },
+    {
+      "bookId": "6ff7b71c-8dc0-41ef-aaff-1c337ef01cdc",
+      "pageId": "page-1",
+      "pageTitle": "The Lantern Keeper",
+      "name": "The Lantern Keeper",
+      "status": "want",
+      "tags": [],
+      "format": null,
+      "fileSize": null,
+      "fileSha256": null,
+      "paper": true,
+      "coverUrl": null,
+      "addedAt": 1792508400000,
+      "lookupState": "pending",
+      "lastReadAt": null,
+      "pendingEdit": false,
+      "author": "Ada Reyes",
+      "isbn": "9780000000002"
+    }
+  ],
+  "tags": [],
+  "cursor": 2
+}

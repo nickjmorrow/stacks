@@ -1,4 +1,4 @@
-// The library: each book with a file, joining its catalog entry (what the owner thinks) with
+// The library: each book (with a file, or only on paper), joining its catalog entry (what the owner thinks) with
 // Stacks' row (the file and looked-up extras). Edits still waiting in the outbox are shown as made.
 
 import type { LibraryBook, LibraryResponse } from '../shared/api.ts'
@@ -6,7 +6,8 @@ import type { Title } from '../shared/title.ts'
 import type { BookRow, OutboxItem, Store } from '../store/store.ts'
 import type { EditableFields, GrimoirePort } from './editor.ts'
 
-export async function listLibrary(grimoire: GrimoirePort, store: Store): Promise<LibraryResponse> {
+/** Books with no file are listed only for clients that ask (`paper`): older apps can't decode a book without a format. */
+export async function listLibrary(grimoire: GrimoirePort, store: Store, opts: { paper?: boolean } = {}): Promise<LibraryResponse> {
   const cursor = store.currentCursor()
   const [titles, tags] = await Promise.all([grimoire.listTitles(), grimoire.listTags()])
   const byPage = new Map(titles.map((t) => [t.pageId, t]))
@@ -16,7 +17,7 @@ export async function listLibrary(grimoire: GrimoirePort, store: Store): Promise
   const books: LibraryBook[] = []
   for (const row of store.listBooks()) {
     const page = byPage.get(row.pageId)
-    if (!page) continue
+    if (!page || (!row.format && !opts.paper)) continue
     books.push(toLibraryBook(row, page, store.lastReadAt(row.bookId), pending.get(row.bookId) ?? []))
   }
   return { books, tags, cursor }
@@ -33,6 +34,7 @@ export function toLibraryBook(row: BookRow, page: Title, lastReadAt: number | nu
     format: row.format,
     fileSize: row.fileSize,
     fileSha256: row.fileSha256,
+    paper: row.paper,
     coverUrl: row.cover === 'generated' ? null : `/api/books/${row.bookId}/cover`,
     addedAt: row.addedAt,
     lookupState: row.lookupState,

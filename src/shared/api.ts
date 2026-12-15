@@ -72,7 +72,7 @@ export interface SyncResponse {
   annotations: Annotation[]
 }
 
-/** A book in the library: its Grimoire page's fields plus what Stacks keeps about the file. */
+/** A book in the library: its catalog entry plus what Stacks keeps about the file (none for a paper-only book). */
 export interface LibraryBook {
   bookId: string
   pageId: string
@@ -88,9 +88,12 @@ export interface LibraryBook {
   genre?: string[]
   summary?: string
   author?: string
-  format: Format
-  fileSize: number
-  fileSha256: string
+  /** The file's format, size and hash: null for a paper copy with no file. */
+  format: Format | null
+  fileSize: number | null
+  fileSha256: string | null
+  /** The owner has it on paper. */
+  paper: boolean
   coverUrl: string | null
   isbn?: string
   /** Set for books that came from Apple Books */

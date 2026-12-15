@@ -5,16 +5,17 @@ import { dirname } from 'node:path'
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import type { Annotation, Format, LookupState, Position, Session, SyncResponse } from '../shared/api.ts'
 import type { Status, Title } from '../shared/title.ts'
-import { SCHEMA, SCHEMA_VERSION } from './schema.ts'
+import { booksTable, SCHEMA, SCHEMA_VERSION } from './schema.ts'
 
 export interface BookRow {
   bookId: string
   /** The book's Grimoire page id: the link to Grimoire, stable across renames. */
   pageId: string
-  format: Format
-  fileSha256: string
-  fileSize: number
-  originalName: string
+  /** The file's format, hash, size and name; all null for a paper copy with no file. */
+  format: Format | null
+  fileSha256: string | null
+  fileSize: number | null
+  originalName: string | null
   isbn: string | null
   publisher: string | null
   language: string | null
@@ -26,6 +27,8 @@ export interface BookRow {
   addedAt: number
   lookupState: LookupState
   lookupTriedAt: number | null
+  /** The owner has it on paper (with or without a file). */
+  paper: boolean
 }
 
 const BOOK_COLUMNS: [keyof BookRow, string][] = [
@@ -46,6 +49,7 @@ const BOOK_COLUMNS: [keyof BookRow, string][] = [
   ['addedAt', 'added_at'],
   ['lookupState', 'lookup_state'],
   ['lookupTriedAt', 'lookup_tried_at'],
+  ['paper', 'paper'],
 ]
 const BOOK_COLUMN = new Map(BOOK_COLUMNS)
 
@@ -54,8 +58,12 @@ type Row = Record<string, SQLInputValue>
 function toBook(r: Row): BookRow {
   const out: Record<string, unknown> = {}
   for (const [key, col] of BOOK_COLUMNS) out[key] = r[col] ?? null
+  out.paper = r.paper === 1
   return out as unknown as BookRow
 }
+
+/** node:sqlite takes no booleans. */
+const sql = (v: unknown): SQLInputValue => (typeof v === 'boolean' ? (v ? 1 : 0) : (v as SQLInputValue))
 
 function toTitle(r: Row, tags: string[]): Title {
   const t: Title = {
@@ -146,7 +154,22 @@ export class Store {
     this.db = new DatabaseSync(path)
     this.db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;')
     this.db.exec(SCHEMA)
+    this.migrateBooks()
     this.db.prepare('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)').run('schema_version', String(SCHEMA_VERSION))
+  }
+
+  /** Version 1's books table required a file and had no paper flag: rebuild it in one transaction. */
+  private migrateBooks(): void {
+    const cols = this.db.prepare('PRAGMA table_info(books)').all() as { name: string }[]
+    if (cols.some((c) => c.name === 'paper')) return
+    const keep = cols.map((c) => c.name).join(', ')
+    this.tx(() => {
+      this.db.exec(booksTable('books_v2'))
+      this.db.exec(`INSERT INTO books_v2 (${keep}) SELECT ${keep} FROM books`)
+      this.db.exec('DROP TABLE books')
+      this.db.exec('ALTER TABLE books_v2 RENAME TO books')
+    })
+    this.db.exec(SCHEMA)
   }
 
   close(): void {
@@ -183,7 +206,7 @@ export class Store {
       const cols = BOOK_COLUMNS.map(([, c]) => c)
       this.db
         .prepare(`INSERT INTO books (${cols.join(', ')}, seq) VALUES (${cols.map(() => '?').join(', ')}, ?)`)
-        .run(...BOOK_COLUMNS.map(([k]) => row[k] as SQLInputValue), this.nextSeq())
+        .run(...BOOK_COLUMNS.map(([k]) => sql(row[k])), this.nextSeq())
     })
   }
 
@@ -212,9 +235,7 @@ export class Store {
     if (entries.length === 0) return
     this.tx(() => {
       const sets = entries.map(([k]) => `${BOOK_COLUMN.get(k)} = ?`)
-      this.db
-        .prepare(`UPDATE books SET ${sets.join(', ')}, seq = ? WHERE book_id = ?`)
-        .run(...entries.map(([, v]) => v as SQLInputValue), this.nextSeq(), bookId)
+      this.db.prepare(`UPDATE books SET ${sets.join(', ')}, seq = ? WHERE book_id = ?`).run(...entries.map(([, v]) => sql(v)), this.nextSeq(), bookId)
     })
   }
 

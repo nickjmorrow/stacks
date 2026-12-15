@@ -94,7 +94,7 @@ export async function makeRecap(deps: RecapDeps, bookId: string): Promise<Recap 
   const passage = justReadPassage(epubText(readFileSync(path)), session.startProgression, session.endProgression)
   if (!passage) return null
   const title = await deps.grimoire.getTitle(book.pageId)
-  const text = (await deps.port({ title: title?.name ?? book.originalName, author: title?.author ?? null, passage })).trim()
+  const text = (await deps.port({ title: title?.name ?? book.originalName ?? '', author: title?.author ?? null, passage })).trim()
   if (!text) return null
   const recap: StoredRecap = { sessionId: session.sessionId, endProgression: session.endProgression, text, createdAt: deps.now() }
   store.putRecap(bookId, recap)

@@ -21,6 +21,7 @@ export function bookRow(over: Partial<BookRow> = {}): BookRow {
     addedAt: 1000,
     lookupState: 'pending',
     lookupTriedAt: null,
+    paper: false,
     ...over,
   }
 }

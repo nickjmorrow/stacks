@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { Store } from './store.ts'
 import { bookRow } from './testRows.ts'
 
@@ -66,4 +67,31 @@ test('a file-backed store survives close and reopen', () => {
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+test('a version 1 database (file required, no paper flag) is rebuilt with its books kept', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'stacks-v1-'))
+  const path = join(dir, 'v1.db')
+  const old = new DatabaseSync(path)
+  old.exec(`CREATE TABLE books (book_id TEXT PRIMARY KEY, page_id TEXT NOT NULL UNIQUE, format TEXT NOT NULL,
+    file_sha256 TEXT NOT NULL UNIQUE, file_size INTEGER NOT NULL, original_name TEXT NOT NULL, isbn TEXT, publisher TEXT,
+    language TEXT, page_count INTEGER, ol_work TEXT, ol_edition TEXT, cover TEXT NOT NULL, apple_books_id TEXT,
+    added_at INTEGER NOT NULL, lookup_state TEXT NOT NULL, lookup_tried_at INTEGER, seq INTEGER NOT NULL)`)
+  old.exec(`INSERT INTO books VALUES ('b1', 'p1', 'epub', 'sha1', 10, 'Dune.epub', NULL, NULL, NULL, NULL, NULL, NULL, 'embedded', NULL, 5, 'done', NULL, 3)`)
+  old.close()
+  const store = new Store(path)
+  expect(store.getBook('b1')).toMatchObject({ format: 'epub', fileSha256: 'sha1', paper: false })
+  store.insertBook(bookRow({ bookId: 'b2', pageId: 'p2', format: null, fileSha256: null, fileSize: null, originalName: null, paper: true }))
+  store.insertBook(bookRow({ bookId: 'b3', pageId: 'p3', format: null, fileSha256: null, fileSize: null, originalName: null, paper: true }))
+  expect(store.listBooks().map((b) => [b.bookId, b.paper])).toEqual([
+    ['b1', false],
+    ['b2', true],
+    ['b3', true],
+  ])
+  store.close()
+  // Opening it again changes nothing.
+  const again = new Store(path)
+  expect(again.listBooks()).toHaveLength(3)
+  again.close()
+  rmSync(dir, { recursive: true, force: true })
 })

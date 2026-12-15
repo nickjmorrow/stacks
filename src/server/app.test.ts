@@ -65,6 +65,37 @@ test('GET file answers the whole file with its type and ETag', async () => {
   expect(Buffer.from(await res.arrayBuffer())).toEqual(FILE)
 })
 
+test('paper books: recorded with POST /api/books/paper, listed only for clients that ask, no file, flag set by PATCH', async () => {
+  const add = await app.request('/api/books/paper', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ name: 'The Lantern Keeper', author: 'Ada Reyes', isbn: '978-0-00-000000-2' }),
+  })
+  expect(add.status).toBe(201)
+  const { bookId } = (await add.json()) as { bookId: string }
+  expect(enrichSoon).toEqual([bookId])
+
+  const old = (await (await app.request('/api/library')).json()) as LibraryResponse
+  expect(old.books.map((b) => b.pageTitle)).toEqual(['Dune (1965)'])
+  const lib = (await (await app.request('/api/library?paper=1')).json()) as LibraryResponse
+  expect(lib.books.map((b) => [b.pageTitle, b.format, b.paper])).toEqual([
+    ['Dune (1965)', 'epub', false],
+    ['The Lantern Keeper', null, true],
+  ])
+  writeFileSync(new URL('../../app-fixtures/library-paper.json', import.meta.url), `${JSON.stringify(lib, null, 2)}\n`)
+  expect((await app.request(`/api/books/${bookId}/file`)).status).toBe(404)
+
+  const again = await app.request('/api/books/paper', { method: 'POST', body: JSON.stringify({ name: 'Dune', author: 'Frank Herbert' }) })
+  expect(again.status).toBe(200)
+  expect(await again.json()).toMatchObject({ bookId: 'b1', created: false, hasFile: true })
+  expect(store.getBook('b1')!.paper).toBe(true)
+
+  const off = await app.request('/api/books/b1', { method: 'PATCH', body: JSON.stringify({ paper: false }) })
+  expect(((await off.json()) as { book: { paper: boolean } }).book.paper).toBe(false)
+  expect((await app.request(`/api/books/${bookId}`, { method: 'PATCH', body: JSON.stringify({ paper: false }) })).status).toBe(400)
+  expect((await app.request('/api/books/paper', { method: 'POST', body: JSON.stringify({ name: 'X', isbn: '12' }) })).status).toBe(400)
+})
+
 test('GET file with a Range answers 206 with exactly those bytes', async () => {
   const res = await app.request('/api/books/b1/file', { headers: { range: 'bytes=10-19' } })
   expect(res.status).toBe(206)
