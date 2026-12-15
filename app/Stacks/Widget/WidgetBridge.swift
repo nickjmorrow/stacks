@@ -26,7 +26,7 @@ enum WidgetBridge {
                         coverRequest: (LibraryBook) -> URLRequest?, recap: (String) async throws -> String?) async {
         guard let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: AppGroup.id) else { return }
         let now = Date()
-        let shown = Array(LibraryFilter.readingNow(books).prefix(WidgetSummary.bookCount))
+        let shown = Array(LibraryFilter.readingInApp(books).prefix(WidgetSummary.bookCount))
 
         for book in shown {
             let file = WidgetFiles.coverURL(bookId: book.bookId, in: container)

@@ -13,6 +13,10 @@ struct LibraryFilterBar: View {
         @Bindable var model = model
         FilterBar(count: count, clear: model.filter.isActive ? { model.filter.clear() } : nil) {
             MenuChip("Status", selection: $model.filter.statuses, options: BookStatus.allCases) { $0.bandTitle }
+            // Shown once the library has a book on paper.
+            if model.books.contains(where: { $0.onPaper || $0.paperOnly }) {
+                MenuChip("Paper", selection: $model.filter.copy, options: LibraryFilter.Copy.allCases) { $0.label }
+            }
             ForEach(model.groups, id: \.name) { group in
                 MenuChip(group.name, selection: Binding(
                     get: { model.filter.tagsByGroup[group.name] ?? [] },

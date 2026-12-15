@@ -86,7 +86,8 @@ public struct HTTPStacksAPI: StacksAPI {
     }
 
     public func library() async throws -> LibraryResponse {
-        try await send(request("GET", "/api/library"))
+        // `paper=1`: this app shows books with no file (a server answers older apps without them).
+        try await send(request("GET", "/api/library?paper=1"))
     }
 
     public func patch(bookId: String, _ patch: BookPatch) async throws -> LibraryBook? {

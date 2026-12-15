@@ -66,6 +66,7 @@ public actor SyncEngine {
         switch p.rec { case .set(let v): b.rec = v; case .clear: b.rec = nil; case .unchanged: break }
         switch p.finished { case .set(let v): b.finished = v; case .clear: b.finished = nil; case .unchanged: break }
         if let tags = p.tags { b.tags = tags }
+        if let paper = p.paper { b.paper = paper }
         b.pendingEdit = true
     }
 

@@ -21,8 +21,22 @@ public struct LibraryFilter: Equatable, Sendable {
         public var naturallyAscending: Bool { self == .title || self == .author }
     }
 
+    /// Which copies to show: every book, or those he has on paper (only on paper, or as a file too).
+    public enum Copy: String, CaseIterable, Sendable {
+        case paperOnly, onPaper
+
+        public var label: String {
+            switch self {
+            case .paperOnly: "Paper only"
+            case .onPaper: "On paper"
+            }
+        }
+    }
+
     public var search = ""
     public var statuses: Set<BookStatus> = []
+    /// nil: every book.
+    public var copy: Copy?
     /// Tag group name → picked tags. Two picks in one group mean either; picks across groups must all match.
     public var tagsByGroup: [String: Set<String>] = [:]
     /// Picking another sort starts it in its usual direction.
@@ -42,12 +56,13 @@ public struct LibraryFilter: Equatable, Sendable {
 
     public static let otherGroup = "Other"
 
-    public var isActive: Bool { !search.isEmpty || !statuses.isEmpty || tagsByGroup.values.contains { !$0.isEmpty } }
+    public var isActive: Bool { !search.isEmpty || !statuses.isEmpty || copy != nil || tagsByGroup.values.contains { !$0.isEmpty } }
 
     /// Drops the search and every filter; the sort stays.
     public mutating func clear() {
         search = ""
         statuses = []
+        copy = nil
         tagsByGroup = [:]
     }
 
@@ -65,6 +80,11 @@ public struct LibraryFilter: Equatable, Sendable {
         let words = Self.fold(search).split(separator: " ").map(String.init)
         let filtered = books.filter { b in
             if !statuses.isEmpty && !statuses.contains(b.status) { return false }
+            switch copy {
+            case .paperOnly: if !b.paperOnly { return false }
+            case .onPaper: if !b.onPaper && !b.paperOnly { return false }
+            case nil: break
+            }
             for (_, picked) in tagsByGroup where !picked.isEmpty {
                 if !b.tags.contains(where: { picked.contains($0) }) { return false }
             }
@@ -113,6 +133,11 @@ public struct LibraryFilter: Equatable, Sendable {
         f.statuses = [.doing]
         f.sort = .recentlyRead
         return f.apply(books, tags: [])
+    }
+
+    /// Books being read in the app (a paper-only book has no place or reading time here): the widget's books.
+    public static func readingInApp(_ books: [LibraryBook]) -> [LibraryBook] {
+        readingNow(books).filter(\.hasFile)
     }
 
     public struct Group: Equatable, Sendable { public var name: String; public var tags: [String] }

@@ -59,7 +59,7 @@ public struct WidgetSummary: Codable, Equatable, Sendable {
                             calendar: Calendar) -> WidgetSummary {
         let oldest = ReadingHabit.dayKey(calendar.date(byAdding: .day, value: -(keepDays - 1), to: now) ?? now, calendar: calendar)
         let days = ReadingHabit.secondsByDay(sessions, calendar: calendar).filter { $0.key >= oldest && $0.value > 0 }
-        let shown = LibraryFilter.readingNow(books).prefix(bookCount).map {
+        let shown = LibraryFilter.readingInApp(books).prefix(bookCount).map {
             WidgetBook(bookId: $0.bookId, name: $0.name, author: $0.author,
                        cover: coverFiles.contains($0.bookId) ? WidgetFiles.coverName(bookId: $0.bookId) : nil,
                        recap: recaps[$0.bookId], place: places[$0.bookId])

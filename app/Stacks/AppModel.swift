@@ -256,7 +256,8 @@ final class AppModel {
     /// Downloading this book failed three times (a wrong file each time, or the book is gone).
     func couldNotDownload(_ book: LibraryBook) -> Bool {
         _ = revision
-        return ((try? store.downloadFailures(bookId: book.bookId, sha: book.fileSha256)) ?? 0) >= DownloadPlanner.maxFailures
+        guard let sha = book.fileSha256 else { return false }
+        return ((try? store.downloadFailures(bookId: book.bookId, sha: sha)) ?? 0) >= DownloadPlanner.maxFailures
     }
 
     func retryDownload(_ book: LibraryBook) {
@@ -301,6 +302,10 @@ final class AppModel {
     func setRec(_ book: LibraryBook, _ rec: String) {
         let r = rec.trimmingCharacters(in: .whitespacesAndNewlines)
         edit(book, BookPatch(rec: r.isEmpty ? .clear : .set(r)))
+    }
+
+    func setPaper(_ book: LibraryBook, _ paper: Bool) {
+        edit(book, BookPatch(paper: paper))
     }
 
     @discardableResult

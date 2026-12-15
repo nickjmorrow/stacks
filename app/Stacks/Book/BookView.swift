@@ -1,5 +1,5 @@
 // One book: its looked-up facts, what the reader thinks of it (every change saves at once), its highlights
-// and notes, and the Read button.
+// and notes, and the Read button (a book only on paper says so in its place).
 
 import SharedUI
 import StacksKit
@@ -35,6 +35,9 @@ struct BookView: View {
 
                 RowGroup {
                     ListRowFrame { ratingAndTags }
+                    if book.hasFile {
+                        ToggleRow("I have it on paper", isOn: Binding(get: { book.onPaper }, set: { model.setPaper(book, $0) }))
+                    }
                     ListRowFrame {
                         HStack(alignment: .firstTextBaseline, spacing: Space.m) {
                             Text("Recommended by").textRole(.callout).foregroundStyle(ThemeColor.text).fixedSize()
@@ -48,10 +51,12 @@ struct BookView: View {
                     }
                 }
 
-                AnnotationsList(book: book) { a in
-                    guard model.localFile(book) != nil else { return }
-                    startAt = a.locator
-                    reading = true
+                if book.hasFile {
+                    AnnotationsList(book: book) { a in
+                        guard model.localFile(book) != nil else { return }
+                        startAt = a.locator
+                        reading = true
+                    }
                 }
 
                 if book.pendingEdit {
@@ -103,7 +108,13 @@ struct BookView: View {
 
     @ViewBuilder private var readButton: some View {
         let local = model.localFile(book)
-        if local == nil && model.couldNotDownload(book) {
+        if book.paperOnly {
+            // Not a problem to fix: the book is on his shelf, not in the app.
+            Label("Paper copy. There's no file to read here.", systemImage: "book.closed")
+                .textRole(.callout)
+                .foregroundStyle(ThemeColor.dim)
+                .frame(maxWidth: .infinity, minHeight: Target.minimum, alignment: .leading)
+        } else if local == nil && model.couldNotDownload(book) {
             HStack {
                 Label("Couldn't download", systemImage: "exclamationmark.triangle").foregroundStyle(ThemeColor.warning)
                 Spacer()

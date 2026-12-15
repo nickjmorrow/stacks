@@ -65,7 +65,7 @@ final class StubProtocol: URLProtocol, @unchecked Sendable {
         StubProtocol.handler = { _ in (200, try fixture("library.json")) }
         let lib = try await api.library()
         #expect(lib.books.count == 1)
-        #expect(StubProtocol.requests.first?.url?.absoluteString == "https://server.test:8450/api/library")
+        #expect(StubProtocol.requests.first?.url?.absoluteString == "https://server.test:8450/api/library?paper=1")
         #expect(StubProtocol.requests.first?.httpMethod == "GET")
     }
 

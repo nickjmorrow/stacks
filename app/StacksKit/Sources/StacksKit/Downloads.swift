@@ -10,15 +10,19 @@ public enum DownloadPlanner {
     /// books that already failed 3 times. `fileExists` takes the stored relative path.
     public static func needed(books: [LibraryBook], store: LocalStore, fileExists: (String) -> Bool) throws -> [LibraryBook] {
         try books.filter { b in
-            if try store.downloadFailures(bookId: b.bookId, sha: b.fileSha256) >= maxFailures { return false }
+            guard let sha = b.fileSha256, b.hasFile else { return false }
+            if try store.downloadFailures(bookId: b.bookId, sha: sha) >= maxFailures { return false }
             guard let local = try store.localFile(bookId: b.bookId) else { return true }
-            return local.sha != b.fileSha256 || !fileExists(local.path)
+            return local.sha != sha || !fileExists(local.path)
         }
     }
 
     /// Books shown as "Couldn't download".
     public static func gaveUp(books: [LibraryBook], store: LocalStore) throws -> [LibraryBook] {
-        try books.filter { try store.downloadFailures(bookId: $0.bookId, sha: $0.fileSha256) >= maxFailures }
+        try books.filter { b in
+            guard let sha = b.fileSha256 else { return false }
+            return try store.downloadFailures(bookId: b.bookId, sha: sha) >= maxFailures
+        }
     }
 }
 

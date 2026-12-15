@@ -18,6 +18,7 @@ struct CoverView: View {
                 .overlay { GeometryReader { g in art(width: g.size.width).overlay(alignment: .leading) { spine(width: g.size.width) } } }
                 .clipShape(RoundedRectangle(cornerRadius: Radius.xs, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: Radius.xs, style: .continuous).stroke(.white.opacity(0.06), lineWidth: 0.5))
+                .overlay(alignment: .bottomTrailing) { GeometryReader { g in paperMark(width: g.size.width) } }
                 .accessibilityHidden(true)
         } else {
             art(width: width)
@@ -25,7 +26,23 @@ struct CoverView: View {
                 .overlay(alignment: .leading) { spine(width: width) }
                 .clipShape(RoundedRectangle(cornerRadius: Radius.xs, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: Radius.xs, style: .continuous).stroke(.white.opacity(0.06), lineWidth: 0.5))
+                .overlay { paperMark(width: width) }
                 .accessibilityHidden(true)
+        }
+    }
+
+    /// A book only on paper: a small closed-book mark in the cover's corner (nothing to read in the app).
+    @ViewBuilder private func paperMark(width: CGFloat) -> some View {
+        if book.paperOnly {
+            let side = min(max(width * 0.2, 14), 24)
+            Image(systemName: "book.closed.fill")
+                .font(.drawing(size: side * 0.5, weight: .semibold)) // scales with the cover, like its art
+                .foregroundStyle(ThemeColor.dim)
+                .frame(width: side, height: side)
+                .background(ThemeColor.card, in: Circle())
+                .overlay(Circle().stroke(ThemeOverlay.lift, lineWidth: 0.5))
+                .padding(max(Space.xxs, width * 0.04))
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
         }
     }
 

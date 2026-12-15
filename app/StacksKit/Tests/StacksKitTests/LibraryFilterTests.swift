@@ -6,7 +6,7 @@ func book(_ id: String, _ title: String, status: BookStatus = .want, tags: [Stri
           rating: Int? = nil, rec: String? = nil, added: Int64 = 0, lastRead: Int64? = nil, summary: String? = nil) -> LibraryBook {
     LibraryBook(bookId: id, pageId: "p-\(id)", pageTitle: title, name: title, status: status, tags: tags, rating: rating, rec: rec,
                 finished: nil, progress: nil, year: year, genre: nil, summary: summary, author: author, format: .epub, fileSize: 1,
-                fileSha256: "s", coverUrl: nil, isbn: nil, appleBooksId: nil, addedAt: added, lookupState: "done",
+                fileSha256: "s", paper: nil, coverUrl: nil, isbn: nil, appleBooksId: nil, addedAt: added, lookupState: "done",
                 lastReadAt: lastRead, pendingEdit: false)
 }
 

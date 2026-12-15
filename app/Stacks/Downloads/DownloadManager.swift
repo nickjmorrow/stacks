@@ -53,11 +53,12 @@ actor DownloadManager {
     /// Only a wrong file or a book gone from the server counts toward giving up; an outage (no answer,
     /// DNS, TLS, a 5xx while the server restarts) just means trying again on the next sync.
     private func fetch(_ book: LibraryBook) async {
-        let relative = "Books/\(book.bookId).\(book.format.rawValue)"
+        guard let format = book.format, let fileSha = book.fileSha256 else { return } // a paper copy has no file
+        let relative = "Books/\(book.bookId).\(format.rawValue)"
         let dest = root.appendingPathComponent(relative)
         let fail = {
             AppLog.store.logger.error("download of book \(book.bookId, privacy: .public) failed")
-            do { try self.store.noteDownloadFailure(bookId: book.bookId, sha: book.fileSha256) } catch {
+            do { try self.store.noteDownloadFailure(bookId: book.bookId, sha: fileSha) } catch {
                 AppLog.store.logger.error("download failure not counted, book \(book.bookId, privacy: .public): \(AppLog.kind(error), privacy: .public)")
             }
         }
@@ -68,7 +69,7 @@ actor DownloadManager {
             if DownloadFailure.counts(status: status, shaMatches: nil) { fail() }
             return
         }
-        guard let sha = try? FileVerifier.sha256(of: tmp), sha == book.fileSha256 else {
+        guard let sha = try? FileVerifier.sha256(of: tmp), sha == fileSha else {
             fail()
             return
         }
@@ -79,7 +80,7 @@ actor DownloadManager {
             values.isExcludedFromBackup = true
             var url = dest
             try? url.setResourceValues(values) // only keeps the file out of backups: worth no failed download
-            try store.setLocalFile(bookId: book.bookId, path: relative, sha: book.fileSha256)
+            try store.setLocalFile(bookId: book.bookId, path: relative, sha: fileSha)
             try store.clearDownloadFailures(bookId: book.bookId)
         } catch {
             AppLog.store.logger.error("download of book \(book.bookId, privacy: .public) not stored, tried again next sync: \(AppLog.kind(error), privacy: .public)")

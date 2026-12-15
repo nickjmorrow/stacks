@@ -88,9 +88,12 @@ public struct LibraryBook: Codable, Identifiable, Equatable, Hashable, Sendable 
     public var genre: [String]?
     public var summary: String?
     public var author: String?
-    public var format: BookFormat
-    public var fileSize: Int
-    public var fileSha256: String
+    /// The file's format, size and hash: nil for a book he has only on paper.
+    public var format: BookFormat?
+    public var fileSize: Int?
+    public var fileSha256: String?
+    /// He has it on paper (with or without a file). Absent in libraries cached before paper copies.
+    public var paper: Bool?
     public var coverUrl: String?
     public var isbn: String?
     public var appleBooksId: String?
@@ -100,6 +103,11 @@ public struct LibraryBook: Codable, Identifiable, Equatable, Hashable, Sendable 
     public var pendingEdit: Bool
 
     public var id: String { bookId }
+    /// The book has a file to read in the app.
+    public var hasFile: Bool { format != nil && fileSha256 != nil }
+    public var onPaper: Bool { paper ?? false }
+    /// Only on paper: nothing to read here.
+    public var paperOnly: Bool { !hasFile }
 }
 
 public struct TagInfo: Codable, Equatable, Hashable, Sendable {
@@ -229,13 +237,15 @@ public struct BookPatch: Codable, Equatable, Sendable {
     public var rec: Patch<String> = .unchanged
     public var finished: Patch<String> = .unchanged
     public var tags: [String]?
+    /// He has it on paper.
+    public var paper: Bool?
 
     public init(status: Patch<BookStatus> = .unchanged, rating: Patch<Int> = .unchanged, rec: Patch<String> = .unchanged,
-                finished: Patch<String> = .unchanged, tags: [String]? = nil) {
-        self.status = status; self.rating = rating; self.rec = rec; self.finished = finished; self.tags = tags
+                finished: Patch<String> = .unchanged, tags: [String]? = nil, paper: Bool? = nil) {
+        self.status = status; self.rating = rating; self.rec = rec; self.finished = finished; self.tags = tags; self.paper = paper
     }
 
-    enum CodingKeys: String, CodingKey { case status, rating, rec, finished, tags }
+    enum CodingKeys: String, CodingKey { case status, rating, rec, finished, tags, paper }
 
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
@@ -248,6 +258,7 @@ public struct BookPatch: Codable, Equatable, Sendable {
         }
         try put(status, .status); try put(rating, .rating); try put(rec, .rec); try put(finished, .finished)
         if let tags { try c.encode(tags, forKey: .tags) }
+        if let paper { try c.encode(paper, forKey: .paper) }
     }
 
     public init(from decoder: Decoder) throws {
@@ -258,6 +269,7 @@ public struct BookPatch: Codable, Equatable, Sendable {
         }
         status = try get(.status); rating = try get(.rating); rec = try get(.rec); finished = try get(.finished)
         tags = try c.decodeIfPresent([String].self, forKey: .tags)
+        paper = try c.decodeIfPresent(Bool.self, forKey: .paper)
     }
 
     public var isEmpty: Bool { self == BookPatch() }

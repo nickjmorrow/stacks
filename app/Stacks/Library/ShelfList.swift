@@ -61,10 +61,11 @@ private struct ReadingRow: View {
                         HStack(alignment: .firstTextBaseline, spacing: Space.s) {
                             Text(book.author ?? "").textRole(.secondary).foregroundStyle(ThemeColor.dim).lineLimit(1)
                             Spacer(minLength: 0)
-                            Text("\(Int((p * 100).rounded()))%").textRole(.figureFootnote).foregroundStyle(ThemeColor.dim)
-                                .fixedSize()
+                            // A paper copy has no place in the app: it says so instead of a percent.
+                            Text(book.paperOnly ? "On paper" : "\(Int((p * 100).rounded()))%")
+                                .textRole(.figureFootnote).foregroundStyle(ThemeColor.dim).fixedSize()
                         }
-                        ProgressLine(p, thickness: 3).padding(.top, Space.xxs)
+                        if !book.paperOnly { ProgressLine(p, thickness: 3).padding(.top, Space.xxs) }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -98,7 +99,7 @@ private struct CoverGrid: View {
                 }
                 .buttonStyle(.pressable)
                 .contextMenu { BookMenu(book: book) }
-                .accessibilityLabel([book.name, book.author].compactMap { $0 }.joined(separator: ", "))
+                .accessibilityLabel([book.name, book.author, book.paperOnly ? "paper copy" : nil].compactMap { $0 }.joined(separator: ", "))
             }
         }
     }
