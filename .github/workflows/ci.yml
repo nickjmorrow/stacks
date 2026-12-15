@@ -28,16 +28,31 @@ jobs:
           cache: pnpm
       - run: brew install swiftformat swiftlint xcodegen
       - run: pnpm install --frozen-lockfile
-      # The Grimoire adapter tests drive the real `grim` CLI against throwaway graphs.
+      # The Grimoire adapter tests drive the real `grim` CLI against throwaway graphs. Building it takes about 3 minutes,
+      # so the binary is cached per Grimoire revision and Xcode version, and built only when either changes.
+      - name: Grimoire revision
+        id: grim
+        run: |
+          echo "sha=$(git ls-remote https://github.com/nickjmorrow/grimoire HEAD | cut -f1)" >> "$GITHUB_OUTPUT"
+          echo "xcode=$(xcodebuild -version | head -1 | tr ' ' '-')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: grim-cache
+        with:
+          path: ~/.cache/grim
+          key: grim-${{ runner.os }}-${{ steps.grim.outputs.xcode }}-${{ steps.grim.outputs.sha }}
       - uses: actions/checkout@v4
+        if: steps.grim-cache.outputs.cache-hit != 'true'
         with:
           repository: nickjmorrow/grimoire
+          ref: ${{ steps.grim.outputs.sha }}
           path: grimoire-src
       - name: Build grim
+        if: steps.grim-cache.outputs.cache-hit != 'true'
         run: |
           swift build -c release --package-path grimoire-src/CLI --product grim
-          cp "$(swift build -c release --package-path grimoire-src/CLI --show-bin-path)/grim" "$RUNNER_TEMP/grim"
+          mkdir -p ~/.cache/grim
+          cp "$(swift build -c release --package-path grimoire-src/CLI --show-bin-path)/grim" ~/.cache/grim/grim
           rm -rf grimoire-src
-          echo "GRIM_BIN=$RUNNER_TEMP/grim" >> "$GITHUB_ENV"
+      - run: echo "GRIM_BIN=$HOME/.cache/grim/grim" >> "$GITHUB_ENV"
       - run: swift --version
       - run: scripts/check
